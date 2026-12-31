@@ -51,6 +51,27 @@ function hub(){
  renderPlayers();
 }
 
+function datePlanner(){
+ shell(`<main class="date-planner"><header><div><div class="brand">♡ OUR CUSTOM DATE</div><small>PLAN A LITTLE MOMENT TOGETHER · ROOM ${esc(room)}</small></div><div class="online" id="online">♡ Waiting for your person…</div><button class="share" id="dateShare">Invite ♡</button></header>
+ <section class="date-intro"><div class="hub-kicker">THE BEST DAY IS THE ONE WE CHOOSE</div><h1>Let's make a <em>date</em> of it.</h1><p>Pick a time, choose our kind of date and leave a little note.</p></section>
+ <div class="date-layout"><section class="date-form card"><h2>💌 Plan our date</h2><label for="dateTime">Date & time</label><input id="dateTime" type="datetime-local" value="${esc(datePlan.dateTime)}">
+ <label for="dateKind">What should we do?</label><select id="dateKind"><option>Surprise date</option><option>Cozy café date</option><option>Movie night</option><option>Stargazing</option><option>Picnic together</option><option>Virtual dinner</option><option>Adventure day</option><option>Just us time</option></select>
+ <label for="dateNote">A little note for each other</label><textarea id="dateNote" rows="4" maxlength="300" placeholder="What are you looking forward to?">${esc(datePlan.note)}</textarea><button id="saveDate" class="save-date">Save our date ♡</button><button id="backHub" class="back-hub">← Back to our world</button></section>
+ <aside class="date-preview card"><div class="preview-sparkle">✦　♡　✦</div><div class="preview-label">OUR NEXT LITTLE MEMORY</div><h2 id="dateSummary">Choose a date and time…</h2><div class="preview-kind" id="dateKindSummary">${esc(datePlan.kind)}</div><p id="dateNoteSummary">${esc(datePlan.note)}</p><div class="sync-status" id="dateStatus">Your plans will sync when you save.</div><div class="preview-footer">BUCCHA <span>♡</span> BUBBA</div></aside></div></main>`);
+ $('#dateShare').onclick=()=>{const url=location.href;navigator.clipboard?.writeText(url).then(()=>showToast('Invitation link copied ♡')).catch(()=>prompt('Copy your invitation link:',url));};
+ $('#backHub').onclick=()=>hub();$('#dateKind').value=datePlan.kind;$('#saveDate').onclick=saveDatePlan;window.onkeydown=null;refreshDatePlanUI();renderPlayers();
+}
+function refreshDatePlanUI(){
+ const di=$('#dateTime'),ki=$('#dateKind'),ni=$('#dateNote');if(di&&document.activeElement!==di)di.value=datePlan.dateTime||'';if(ki)ki.value=datePlan.kind||'Surprise date';if(ni&&document.activeElement!==ni)ni.value=datePlan.note||'';
+ const summary=$('#dateSummary');if(summary)summary.textContent=datePlan.dateTime?new Date(datePlan.dateTime).toLocaleString([], {dateStyle:'full',timeStyle:'short'}):'Choose a date and time…';
+ const k=$('#dateKindSummary');if(k)k.textContent=datePlan.kind||'Surprise date';const n=$('#dateNoteSummary');if(n)n.textContent=datePlan.note||'A little note is waiting to be written.';const st=$('#dateStatus');if(st)st.textContent=datePlan.updatedBy?'Last saved by '+datePlan.updatedBy+' · shared live ♡':'Your plans will sync when you save.';$('#online').textContent=partner?'♡ '+partner.name+' is here with you':'♡ Waiting for your person…';
+}
+async function saveDatePlan(){
+ const dateTime=$('#dateTime').value;if(!dateTime){showToast('Choose a date and time first ♡');$('#dateTime').focus();return;}
+ datePlan={dateTime,kind:$('#dateKind').value,note:$('#dateNote').value.trim(),updatedBy:name,updatedAt:Date.now()};refreshDatePlanUI();
+ if(channel){await channel.send({type:'broadcast',event:'date-plan',payload:datePlan});await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:name==='Bubba'?'girl':'boy',facing,walking:false,datePlan});}
+ showToast('Your date plan is saved and shared ♡');
+}
 function world(){
  shell(`<main class="game"><header><div><div class="brand">❄ BUCCHA VERSE</div><small>OUR FOREVER DATE · ROOM ${esc(room)}</small></div><div class="online" id="online">♡ Waiting for your person…</div><button class="share" id="share">Invite ♡</button></header>
  <section class="scene" id="scene"><div class="stars"></div><div class="aurora"></div><div class="mountains"></div><div class="moon2">☾</div><div class="sign">BUCCHA VERSE <span>OUR LITTLE WORLD</span></div><div class="tree t1">🎄</div><div class="tree t2">🎄</div><div class="cabin">🏠<small>LOVE LETTER LODGE</small></div><div class="cafe">☕<small>THE WARM CUP</small></div><div class="wheel">🎡<small>SKY OF US</small></div><div class="pier">✨<small>WISHING PIER</small></div><div id="actors"></div><div class="snow"></div></section>
