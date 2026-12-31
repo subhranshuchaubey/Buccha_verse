@@ -202,3 +202,16 @@
 .uno-group-options .uno-playing-card{width:48px;min-width:48px;min-height:70px;padding:4px}
 .uno-group-options .uno-playing-card strong{font-size:19px}
 .uno-colour-dialog>p{color:#e9d6e8;font-size:12px;line-height:1.5}
+
+
+/* Three UNO modes */
+.uno-mode-select{display:block;width:100%;max-width:420px;padding:12px 14px;margin:7px 0 12px;border:1px solid #ffffff3b;border-radius:12px;background:#211b3b;color:#fff;font:inherit}
+.uno-mode-select option{background:#211b3b;color:#fff}
+.uno-mode-pill{display:inline-flex;margin:8px 0;padding:7px 13px;border:1px solid #ffffff30;border-radius:999px;background:#ffffff12;color:#ffe0f1;font-size:11px;font-weight:800;letter-spacing:.08em}
+.uno-bluff-alert{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:12px auto;padding:14px;border:1px dashed #f4b4d7;border-radius:15px;background:#4b2850;color:#fff;max-width:650px}
+.uno-bluff-alert span{color:#f8d8e9;font-size:13px}
+.uno-bluff-alert button,.liar-claim-grid button{border:0;border-radius:9px;padding:9px 12px;background:#f6c0dc;color:#42223c;font-weight:800;cursor:pointer}
+.liar-claim-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:250px;overflow:auto;margin:14px 0}
+.liar-claim-grid button{font-size:11px}
+.liar-claim-grid button.red{background:#e95c68;color:#fff}.liar-claim-grid button.blue{background:#477bd1;color:#fff}.liar-claim-grid button.green{background:#3c9c73;color:#fff}.liar-claim-grid button.yellow{background:#e9c84b;color:#302719}
+@media(max-width:560px){.liar-claim-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.uno-bluff-alert{margin:8px}}
