@@ -4,7 +4,7 @@ import './style.css';
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const roomFromUrl = params.get('room');
-let supabase, channel, room = roomFromUrl || '', playerId = crypto.randomUUID(), name = '', partner = null;
+let supabase, channel, room = roomFromUrl || '', playerId = crypto.randomUUID(), name = '', partner = null, isHost = false;
 let x = 48, y = 68, facing = 1, currentPlace = 'Snowglow Square', lastMove = 0, walkTimer;
 let players = {}, messages = [];
 let datePlan = {dateTime:'',kind:'Surprise date',note:'A little adventure, just for us.',updatedBy:'',updatedAt:0};
@@ -22,12 +22,12 @@ function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 function shell(content){app.innerHTML=content;}
 function landing(){
  shell(`<main class="landing"><div class="moon"></div><div class="intro"><div class="eyebrow">A LITTLE WORLD, JUST FOR TWO</div><h1>Buccha <span>Verse</span></h1><p class="sub">Our forever date <i>♡</i></p><p class="lead">Two cities. One snowy little universe.<br>Meet me where the lights never go out.</p>
- <section class="panel"><div class="roles"><div class="role"><span>🧑🏻‍🎤</span><b>Buccha</b><small>Creates the date</small></div><div class="heart">♡</div><div class="role"><span>👩🏻‍🎤</span><b>Bubba</b><small>Joins the date</small></div></div><label>Room code <small>(only needed when joining)</small></label><input id="room" maxlength="12" placeholder="Enter Buccha's room code" value="${esc(room)}"><div class="actions"><button id="create">Enter as Buccha ♡</button><button class="ghost" id="join">Join as Bubba</button></div><small>Your character names are fixed: Buccha and Bubba. Share the invitation link after creating the room.</small></section>
+ <section class="panel"><div class="roles"><div class="role"><span>🧑🏻‍🎤</span><b>Buccha</b><small>Creates the date</small></div><div class="heart">♡</div><div class="role"><span>👩🏻‍🎤</span><b>Bubba</b><small>Joins the date</small></div></div><label>Your character</label><select id="playerRole"><option value="Buccha">Buccha</option><option value="Bubba">Bubba</option></select><label>Room code <small>(leave blank when creating)</small></label><input id="room" maxlength="12" placeholder="Enter the room code to join" value="${esc(room)}"><div class="actions"><button id="create">Create room ♡</button><button class="ghost" id="join">Join room</button></div><small>The room creator becomes Host and can start Custom Date, Adventure and UNO. Choose either character.</small></section>
  <div class="tiny">✦ snowfall • little adventures • heartfelt moments ✦</div></div></main>`);
- $('#create').onclick=()=>start(true); $('#join').onclick=()=>start(false);
+ $('#create').onclick=()=>start(true,$('#playerRole').value); $('#join').onclick=()=>start(false,$('#playerRole').value);
 }
-async function start(create){
- name=create?'Buccha':'Bubba'; room=$('#room').value.trim().toUpperCase();
+async function start(create,selectedName='Buccha'){
+ name=selectedName; isHost=!!create; room=$('#room').value.trim().toUpperCase();
  try{appearance=cleanAppearance(JSON.parse(localStorage.getItem('bvStyle-'+room+'-'+name)||'null'),name);}catch{appearance=defaultAppearance(name);}
  if(!configReady()){alert('The game needs a Supabase project first. Follow SETUP.md in the project folder to connect realtime multiplayer.');return;}
  if(create && !room) room=Math.random().toString(36).slice(2,8).toUpperCase();
@@ -36,7 +36,7 @@ async function start(create){
  history.replaceState({},'',`?room=${encodeURIComponent(room)}`);
  supabase=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_ANON_KEY);
  channel=supabase.channel('snowglow-'+room,{config:{presence:{key:playerId},broadcast:{self:false}}});
- channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();partner=null;players={};Object.values(state).flat().forEach(p=>{players[p.id]=p;if(p.id!==playerId){partner=p;if(p.datePlan && p.datePlan.updatedAt>datePlan.updatedAt)datePlan=p.datePlan;}});renderPlayers();refreshDatePlanUI();});
+ channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();partner=null;players={};Object.values(state).flat().forEach(p=>{players[p.id]=p;if(p.id===playerId)isHost=!!p.isHost;if(p.id!==playerId){partner=p;if(p.datePlan && p.datePlan.updatedAt>datePlan.updatedAt)datePlan=p.datePlan;}});renderPlayers();refreshDatePlanUI();});
  channel.on('broadcast',{event:'move'},({payload})=>{if(payload.id!==playerId){players[payload.id]=payload;renderPlayers();}});
  channel.on('broadcast',{event:'chat'},({payload})=>{addChat(payload,false);});
  channel.on('broadcast',{event:'activity'},({payload})=>{showToast(payload.text);});
@@ -46,9 +46,9 @@ async function start(create){
  channel.on('broadcast',{event:'adventure-state'},({payload})=>{if(payload){adventureState=payload;if($('#adventureRoot'))renderAdventureState();}});
  channel.on('broadcast',{event:'adventure-request'},()=>{if(adventureState)channel?.send({type:'broadcast',event:'adventure-state',payload:adventureState});});
  channel.on('broadcast',{event:'uno-state'},({payload})=>{if(payload){const changed=unoState?.turn!==payload.turn||unoState?.discard?.length!==payload.discard?.length;unoState=payload;if(changed)playSfx('turn');if($('#unoRoot'))renderUnoState();}});
- channel.on('broadcast',{event:'uno-request'},()=>{if(name==='Buccha'&&unoState)sendUnoState();});
+ channel.on('broadcast',{event:'uno-request'},()=>{if(isHost&&unoState)sendUnoState();});
  channel.on('broadcast',{event:'appearance'},({payload})=>{if(payload?.id && payload.id!==playerId){players[payload.id]={...(players[payload.id]||{}),id:payload.id,name:payload.name,appearance:cleanAppearance(payload.appearance,payload.name)};renderPlayers();showToast(payload.name+' changed their look ♡');}});
- await channel.subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:create?'boy':'girl',facing,walking:false,appearance});hub();}});
+ await channel.subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:name==='Bubba'?'girl':'boy',facing,walking:false,appearance,isHost});hub();}});
 }
 
 function hub(){
@@ -155,7 +155,7 @@ function openActivity(place){
  $('#completeActivity').onclick=()=>{const note=$('#activityNote').value.trim();const message=name+' at '+place+': '+selected+(note?' — '+note:'')+' ♡';channel?.send({type:'broadcast',event:'activity',payload:{text:message}});if(place==='Love Letter Lodge'&&note){const msg={name,text:note,id:playerId};addChat(msg,true);channel?.send({type:'broadcast',event:'chat',payload:msg});}$('#activityResult').textContent=place==='Photo Corner'?'♡ Keepsake made! Your frame and caption are ready to share.':'♡ Shared with your person!';showToast('A little moment shared ♡');};
 }
 
-function startOurDate(){if(!partner){showToast('Wait for both Buccha and Bubba to join the room ♡');return;}if(!datePlan.dateTime){showToast('Save your date and time first ♡');return;}activeDate={...datePlan,startedAt:Date.now(),startedBy:name};channel?.send({type:'broadcast',event:'date-start',payload:activeDate});startDateExperience(activeDate,true);}
+function startOurDate(){if(!isHost){showToast('Only the room creator (Host) can start this date ♡');return;}if(!partner){showToast('Wait for both Buccha and Bubba to join the room ♡');return;}if(!datePlan.dateTime){showToast('Save your date and time first ♡');return;}activeDate={...datePlan,startedAt:Date.now(),startedBy:name};channel?.send({type:'broadcast',event:'date-start',payload:activeDate});startDateExperience(activeDate,true);}
 function startDateExperience(plan,announce){const kind=(plan.kind==='Custom event'?plan.customEvent:plan.kind)||'Surprise date';let place='Sky of Us';if(/coffee|café|cafe/i.test(kind))place='The Warm Cup';else if(/photo/i.test(kind))place='Photo Corner';else if(/letter/i.test(kind))place='Love Letter Lodge';else if(/wish|star|stargaz/i.test(kind))place='Wishing Pier';else if(/picnic|movie|virtual|surprise|adventure|just us/i.test(kind))place='Photo Corner';world();setTimeout(()=>{visit(place);if(announce)showToast('Your date has started together ♡');},100);}
 function drawPhotoPerson(ctx,cx,base,n,a,pose,isLeft){
  const hair={dark:'#30213c',brown:'#74452f',blonde:'#e5bd65',plum:'#542c65',pink:'#e887b8',silver:'#c4c8d9',blue:'#477bb7'}[a.hairColor]||'#30213c';
@@ -226,21 +226,21 @@ const adventureMaps={
  "Mystery Island":{emoji:"🏝️",desc:"Explore a hidden island, uncover the pirate map and challenge the Tide Beast.",steps:["Search the palm beach","Find the bottle message","Unlock the ancient ruins","Defeat the Tide Beast"]}
 };
 function adventureScreen(){
- if(!adventureState)adventureState={map:"Snowy Mountain",step:0,log:"Your adventure is waiting to begin.",camp:false,hp:3,bossHp:3,finished:false};
+ if(!adventureState&&isHost)adventureState={map:"Snowy Mountain",step:0,log:"Your adventure is waiting to begin.",camp:false,hp:3,bossHp:3,finished:false};
  shell(`<main class="date-planner adventure-screen" id="adventureRoot"><header><div><div class="brand">🧭 OUR ADVENTURE</div><small>EXPLORE THE UNKNOWN · ROOM ${esc(room)}</small></div><div class="online" id="online"></div><button class="share" id="adventureSound">${soundEnabled?'🔊 Sound on':'🔇 Sound off'}</button><button class="share" id="adventureBack">← Hub</button></header><section class="date-intro"><div class="hub-kicker">TWO HEARTS · ONE QUEST</div><h1>Let's go on an <em>adventure.</em></h1><p>Choose a world, collect clues, camp together and defeat its guardian.</p></section><section class="adventure-panel card"><div class="map-options"><button data-map="Snowy Mountain">🏔️<b>Snowy Mountain</b></button><button data-map="Golden Savanna">🦁<b>Golden Savanna</b></button><button data-map="Mystery Island">🏝️<b>Mystery Island</b></button></div><div id="adventureContent"></div></section></main>`);
  $('#adventureBack').onclick=hub;
- document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{adventureState={map:b.dataset.map,step:0,log:'A new journey begins!',camp:false,hp:3,bossHp:3,finished:false};publishAdventure();});
+ document.querySelectorAll('[data-map]').forEach(b=>{b.disabled=!isHost;b.title=isHost?'Host: choose this adventure map':'Only the room Host can choose the map';b.onclick=()=>{if(!isHost)return;adventureState={map:b.dataset.map,step:0,log:'A new journey begins!',camp:false,hp:3,bossHp:3,finished:false};publishAdventure();};});
  channel?.send({type:'broadcast',event:'adventure-request',payload:{from:name}});renderAdventureState();renderPlayers();
 }
 function publishAdventure(){channel?.send({type:'broadcast',event:'adventure-state',payload:adventureState});renderAdventureState();}
 function renderAdventureState(){
- const root=$('#adventureContent');if(!root||!adventureState)return;
+ const root=$('#adventureContent');if(!root)return;if(!adventureState){root.innerHTML='<p class="quest-log">Waiting for the room Host to start an adventure ♡</p>';return;}
  const m=adventureMaps[adventureState.map]||adventureMaps["Snowy Mountain"],step=adventureState.step;
  root.innerHTML=`<div class="adventure-landscape"><div class="landscape-emoji">${m.emoji}</div><h2>${esc(adventureState.map)}</h2><p>${m.desc}</p></div><div class="quest-progress"><b>Quest progress</b><span>${Math.min(step,4)}/4</span><div><i style="width:${Math.min(step,4)*25}%"></i></div></div><div class="quest-log">${esc(adventureState.log)}</div><div class="quest-actions">${step<3?'<button id="questExplore">🔎 Explore next clue</button>':''}${step===3?'<button id="questBoss">⚔️ Challenge the boss</button>':''}${step===4&&!adventureState.finished?'<button id="questBoss">⚔️ Continue boss fight</button>':''}<button class="camp-button" id="campBtn">🔥 ${adventureState.camp?'Leave the camp':'Set up camp'}</button>${adventureState.finished?'<button id="newQuest">✨ Start another quest</button>':''}</div><div class="quest-stats">Buccha & Bubba team hearts: ${'♥'.repeat(adventureState.hp)}　 Boss energy: ${'♥'.repeat(adventureState.bossHp)}</div>`;
  $('#questExplore')?.addEventListener('click',()=>{playSfx('card');adventureState.step++;adventureState.log=m.steps[adventureState.step-1]+ ' — you found the clue together!';publishAdventure();});
  $('#questBoss')?.addEventListener('click',()=>{playSfx(adventureState.bossHp<=1?'win':'penalty');adventureState.bossHp=Math.max(0,adventureState.bossHp-1);if(adventureState.bossHp===0){adventureState.finished=true;adventureState.log='Victory! You defeated the guardian and found the treasure. 🏆';}else{adventureState.hp=Math.max(1,adventureState.hp-0);adventureState.log='A team strike lands! The guardian is weakening.';}publishAdventure();});
  $('#campBtn')?.addEventListener('click',()=>{playSfx('turn');adventureState.camp=!adventureState.camp;adventureState.log=adventureState.camp?'You set up a cosy camp. Share a story beneath the stars. 🔥':'Camp packed! Ready to continue the quest.';publishAdventure();});
- $('#newQuest')?.addEventListener('click',()=>{adventureState={map:adventureState.map,step:0,log:'A fresh quest begins!',camp:false,hp:3,bossHp:3,finished:false};publishAdventure();});
+ $('#newQuest')?.addEventListener('click',()=>{if(!isHost)return;adventureState={map:adventureState.map,step:0,log:'A fresh quest begins!',camp:false,hp:3,bossHp:3,finished:false};publishAdventure();});
 }
 function sendUnoState(){
  if(!unoState)return;
@@ -260,6 +260,7 @@ function playSfx(kind='card'){
  if(!soundEnabled)return;try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;audioContext=audioContext||new Ctx();if(audioContext.state==='suspended')audioContext.resume();const now=audioContext.currentTime,notes=kind==='win'?[660,880,1100]:kind==='draw'?[240,190]:kind==='penalty'?[130,100]:kind==='uno'?[520,780]:[kind==='turn'?440:kind==='error'?170:330];notes.forEach((hz,i)=>{const o=audioContext.createOscillator(),g=audioContext.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,now+i*.09);g.gain.exponentialRampToValueAtTime(.11,now+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,now+i*.09+.16);o.connect(g);g.connect(audioContext.destination);o.start(now+i*.09);o.stop(now+i*.09+.18);});}catch(e){console.warn('Sound unavailable',e);}
 }
 function newUnoGame(){
+ if(!isHost){showToast('Only the room Host can start or restart UNO ♡');return;}
  const deck=makeUnoDeck(),hands={Buccha:deck.splice(0,7),Bubba:deck.splice(0,7)};let first=deck.shift();while(first.color==='wild'){deck.push(first);first=deck.shift();}
  const rules={stacking:!!$('#ruleStack')?.checked,sevenZero:!!$('#ruleSevenZero')?.checked,drawUntil:!!$('#ruleDrawUntil')?.checked};
  unoRules=rules;const scores=unoState?.scores||{Buccha:0,Bubba:0};
@@ -270,7 +271,7 @@ function unoScreen(){
  shell('<main class="date-planner uno-screen" id="unoRoot"><header><div><div class="brand">🃏 OUR UNO TABLE</div><small>JUST TWO PLAYERS · ROOM '+esc(room)+'</small></div><div class="online" id="online"></div><button class="share" id="soundToggle">'+(soundEnabled?'🔊 Sound on':'🔇 Sound off')+'</button><button class="share" id="unoBack">← Hub</button></header><section class="date-intro"><div class="hub-kicker">A LITTLE FRIENDLY RIVALRY</div><h1>One more <em>round?</em></h1><p>Classic UNO, with a little Buccha Verse magic.</p></section><section class="uno-rules card"><h3>⚙️ Game rules</h3><div class="rule-grid"><label><input type="checkbox" id="ruleStack"> Stack +2 / +4 cards</label><label><input type="checkbox" id="ruleSevenZero"> 7–0 hand swap</label><label><input type="checkbox" id="ruleDrawUntil"> Draw until you can play</label></div><p class="uno-note">Classic rules are the default. Optional house rules apply to the next round.</p><button id="unoStart">Start a new round ♡</button></section><section class="uno-board card" id="unoBoard"></section></main>');
  $('#unoBack').onclick=hub;$('#soundToggle').onclick=()=>{soundEnabled=!soundEnabled;localStorage.setItem('bvSound',soundEnabled?'on':'off');$('#soundToggle').textContent=soundEnabled?'🔊 Sound on':'🔇 Sound off';if(soundEnabled)playSfx('turn');};$('#unoStart').onclick=newUnoGame;
  channel?.send({type:'broadcast',event:'uno-request',payload:{from:name}});
- if(unoState){unoRules=unoState.rules||unoRules;renderUnoState();}else if(name==='Buccha')newUnoGame();else renderUnoState();renderPlayers();
+ if(unoState){unoRules=unoState.rules||unoRules;renderUnoState();}else if(isHost)newUnoGame();else renderUnoState();renderPlayers();
 }
 function unoLabel(v){return ({skip:'SKIP',reverse:'↔',draw2:'+2',wild:'WILD',wild4:'+4'})[v]||v;}
 function unoPoints(c){if(c.value==='wild'||c.value==='wild4')return 50;if(['skip','reverse','draw2'].includes(c.value))return 20;return Number(c.value)||0;}
