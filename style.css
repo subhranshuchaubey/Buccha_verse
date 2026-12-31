@@ -100,3 +100,10 @@
 .album-photo div{padding:13px 15px}.album-photo b{color:#ffe0f0;font:600 17px 'Playfair Display'}.album-photo p{margin:7px 0;color:#e7d5e8;font-size:12px}.album-photo small,.album-empty{color:#cdb8d6;font-size:10px}
 .album-empty{grid-column:1/-1;text-align:center;padding:45px 15px;font-size:13px}
 @media(max-width:650px){.album-grid{grid-template-columns:1fr}.date-planner header{flex-wrap:wrap}}
+
+/* Clearer couple-pose selection and larger shared photo preview */
+.photo-modal .activity-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.photo-modal .activity-choice{min-height:42px;white-space:normal;line-height:1.3}
+.photo-modal .activity-choice.selected{outline:2px solid #ffe3f1;box-shadow:0 0 0 3px #ed9fc844}
+.photo-preview{min-height:230px;background:linear-gradient(145deg,#3c2c5b,#7f527e)}
+.photo-preview img{width:100%;max-height:410px;object-fit:contain}
