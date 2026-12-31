@@ -242,6 +242,11 @@ function renderAdventureState(){
  $('#campBtn')?.addEventListener('click',()=>{playSfx('turn');adventureState.camp=!adventureState.camp;adventureState.log=adventureState.camp?'You set up a cosy camp. Share a story beneath the stars. 🔥':'Camp packed! Ready to continue the quest.';publishAdventure();});
  $('#newQuest')?.addEventListener('click',()=>{adventureState={map:adventureState.map,step:0,log:'A fresh quest begins!',camp:false,hp:3,bossHp:3,finished:false};publishAdventure();});
 }
+function sendUnoState(){
+ if(!unoState)return;
+ renderUnoState();
+ channel?.send({type:'broadcast',event:'uno-state',payload:unoState});
+}
 function makeUnoDeck(){
  const colors=['red','yellow','green','blue'],deck=[];
  for(const color of colors){deck.push({color,value:'0'});for(let n=1;n<=9;n++)for(let k=0;k<2;k++)deck.push({color,value:String(n)});for(const value of ['skip','reverse','draw2'])for(let k=0;k<2;k++)deck.push({color,value});}
