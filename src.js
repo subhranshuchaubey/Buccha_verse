@@ -43,6 +43,9 @@ async function start(create){
  channel.on('broadcast',{event:'date-plan'},({payload})=>{if(payload && payload.updatedAt>=datePlan.updatedAt){datePlan=payload;refreshDatePlanUI();showToast('Your shared date plan was updated ♡');}});
  channel.on('broadcast',{event:'date-start'},({payload})=>{if(payload){activeDate=payload;startDateExperience(payload,false);}});
  channel.on('broadcast',{event:'photo-saved'},()=>{if($('#albumGrid'))loadAlbum();});
+ channel.on('broadcast',{event:'adventure-state'},({payload})=>{if(payload){adventureState=payload;if($('#adventureRoot'))renderAdventureState();}});
+ channel.on('broadcast',{event:'uno-state'},({payload})=>{if(payload){unoState=payload;if($('#unoRoot'))renderUnoState();}});
+ channel.on('broadcast',{event:'uno-request'},()=>{if(name==='Buccha'&&unoState)sendUnoState();});
  channel.on('broadcast',{event:'appearance'},({payload})=>{if(payload?.id && payload.id!==playerId){players[payload.id]={...(players[payload.id]||{}),id:payload.id,name:payload.name,appearance:cleanAppearance(payload.appearance,payload.name)};renderPlayers();showToast(payload.name+' changed their look ♡');}});
  await channel.subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:create?'boy':'girl',facing,walking:false,appearance});hub();}});
 }
@@ -60,8 +63,8 @@ function hub(){
  $('#hubShare').onclick=()=>{const url=location.href;navigator.clipboard?.writeText(url).then(()=>showToast('Invitation link copied ♡')).catch(()=>prompt('Copy your invitation link:',url));};
  $('#openDate').onclick=()=>datePlanner();
  $('#openCustomize').onclick=()=>customizeScreen();
- $('#openAdventure').onclick=()=>showToast('Adventure mode is coming in the next update ♡');
- $('#openUno').onclick=()=>showToast('Two-player UNO is coming in the next update ♡');
+ $('#openAdventure').onclick=()=>adventureScreen();
+ $('#openUno').onclick=()=>unoScreen();
  renderPlayers();
 }
 
@@ -211,3 +214,73 @@ function sendChat(){const input=$('#chatText'),text=input.value.trim();if(!text)
 function addChat(m,own){const box=$('#messages');if(!box)return;box.insertAdjacentHTML('beforeend',`<div class="bubble ${own?'own':''}"><b>${esc(m.name)}</b><span>${esc(m.text)}</span></div>`);box.scrollTop=box.scrollHeight;}
 function showToast(t){const old=$('.toast');old?.remove();const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.append(el);setTimeout(()=>el.remove(),2600);}
 landing();
+
+
+/* Two-player adventure mode */
+let adventureState=null;
+let unoState=null;
+const adventureMaps={
+ "Snowy Mountain":{emoji:"🏔️",desc:"Climb icy paths, find the lost star and face the Frost Guardian.",steps:["Follow the glowing footprints","Search the frozen cave","Find the crystal key","Defeat the Frost Guardian"]},
+ "Golden Savanna":{emoji:"🦁",desc:"Cross the golden grasslands, discover the sun relic and meet the Sand King.",steps:["Track the golden feathers","Explore the baobab grove","Unlock the sun temple","Defeat the Sand King"]},
+ "Mystery Island":{emoji:"🏝️",desc:"Explore a hidden island, uncover the pirate map and challenge the Tide Beast.",steps:["Search the palm beach","Find the bottle message","Unlock the ancient ruins","Defeat the Tide Beast"]}
+};
+function adventureScreen(){
+ if(!adventureState)adventureState={map:"Snowy Mountain",step:0,log:"Your adventure is waiting to begin.",camp:false,hp:3,bossHp:3,finished:false};
+ shell(`<main class="date-planner adventure-screen" id="adventureRoot"><header><div><div class="brand">🧭 OUR ADVENTURE</div><small>EXPLORE THE UNKNOWN · ROOM ${esc(room)}</small></div><div class="online" id="online"></div><button class="share" id="adventureBack">← Hub</button></header><section class="date-intro"><div class="hub-kicker">TWO HEARTS · ONE QUEST</div><h1>Let's go on an <em>adventure.</em></h1><p>Choose a world, collect clues, camp together and defeat its guardian.</p></section><section class="adventure-panel card"><div class="map-options"><button data-map="Snowy Mountain">🏔️<b>Snowy Mountain</b></button><button data-map="Golden Savanna">🦁<b>Golden Savanna</b></button><button data-map="Mystery Island">🏝️<b>Mystery Island</b></button></div><div id="adventureContent"></div></section></main>`);
+ $('#adventureBack').onclick=hub;
+ document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{adventureState={map:b.dataset.map,step:0,log:'A new journey begins!',camp:false,hp:3,bossHp:3,finished:false};publishAdventure();});
+ renderAdventureState();renderPlayers();
+}
+function publishAdventure(){channel?.send({type:'broadcast',event:'adventure-state',payload:adventureState});renderAdventureState();}
+function renderAdventureState(){
+ const root=$('#adventureContent');if(!root||!adventureState)return;
+ const m=adventureMaps[adventureState.map]||adventureMaps["Snowy Mountain"],step=adventureState.step;
+ root.innerHTML=`<div class="adventure-landscape"><div class="landscape-emoji">${m.emoji}</div><h2>${esc(adventureState.map)}</h2><p>${m.desc}</p></div><div class="quest-progress"><b>Quest progress</b><span>${Math.min(step,4)}/4</span><div><i style="width:${Math.min(step,4)*25}%"></i></div></div><div class="quest-log">${esc(adventureState.log)}</div><div class="quest-actions">${step<3?'<button id="questExplore">🔎 Explore next clue</button>':''}${step===3?'<button id="questBoss">⚔️ Challenge the boss</button>':''}${step===4&&!adventureState.finished?'<button id="questBoss">⚔️ Continue boss fight</button>':''}<button class="camp-button" id="campBtn">🔥 ${adventureState.camp?'Leave the camp':'Set up camp'}</button>${adventureState.finished?'<button id="newQuest">✨ Start another quest</button>':''}</div><div class="quest-stats">Buccha & Bubba team hearts: ${'♥'.repeat(adventureState.hp)}　 Boss energy: ${'♥'.repeat(adventureState.bossHp)}</div>`;
+ $('#questExplore')?.addEventListener('click',()=>{adventureState.step++;adventureState.log=m.steps[adventureState.step-1]+ ' — you found the clue together!';publishAdventure();});
+ $('#questBoss')?.addEventListener('click',()=>{adventureState.bossHp=Math.max(0,adventureState.bossHp-1);if(adventureState.bossHp===0){adventureState.finished=true;adventureState.log='Victory! You defeated the guardian and found the treasure. 🏆';}else{adventureState.hp=Math.max(1,adventureState.hp-0);adventureState.log='A team strike lands! The guardian is weakening.';}publishAdventure();});
+ $('#campBtn')?.addEventListener('click',()=>{adventureState.camp=!adventureState.camp;adventureState.log=adventureState.camp?'You set up a cosy camp. Share a story beneath the stars. 🔥':'Camp packed! Ready to continue the quest.';publishAdventure();});
+ $('#newQuest')?.addEventListener('click',()=>{adventureState={map:adventureState.map,step:0,log:'A fresh quest begins!',camp:false,hp:3,bossHp:3,finished:false};publishAdventure();});
+}
+function makeUnoDeck(){
+ const colors=['red','yellow','green','blue'],deck=[];
+ for(const color of colors){deck.push({color,value:'0'});for(let n=1;n<=9;n++)for(let k=0;k<2;k++)deck.push({color,value:String(n)});for(const value of ['skip','reverse','draw2'])for(let k=0;k<2;k++)deck.push({color,value});}
+ for(let k=0;k<4;k++){deck.push({color:'wild',value:'wild'},{color:'wild',value:'wild4'});}
+ for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+ return deck;
+}
+function newUnoGame(){
+ const deck=makeUnoDeck(),hands={Buccha:deck.splice(0,7),Bubba:deck.splice(0,7)};
+ let first=deck.shift();while(first.color==='wild'){deck.push(first);first=deck.shift();}
+ unoState={hands,deck,discard:[first],turn:'Buccha',chosenColor:first.color,direction:1,message:'Buccha goes first. Match the colour or number!',winner:'',unoCalled:{Buccha:false,Bubba:false}};
+ sendUnoState();
+}
+function sendUnoState(){channel?.send({type:'broadcast',event:'uno-state',payload:unoState});renderUnoState();}
+function unoScreen(){
+ shell(`<main class="date-planner uno-screen" id="unoRoot"><header><div><div class="brand">🃏 OUR UNO TABLE</div><small>JUST TWO PLAYERS · ROOM ${esc(room)}</small></div><div class="online" id="online"></div><button class="share" id="unoBack">← Hub</button></header><section class="date-intro"><div class="hub-kicker">A LITTLE FRIENDLY RIVALRY</div><h1>One more <em>round?</em></h1><p>Take turns, match the card and remember to call UNO.</p></section><section class="uno-board card" id="unoBoard"></section></main>`);
+ $('#unoBack').onclick=hub;
+ channel?.send({type:'broadcast',event:'uno-request',payload:{from:name}});
+ if(!unoState&&name==='Buccha')newUnoGame();else renderUnoState();renderPlayers();
+}
+function renderUnoState(){
+ const board=$('#unoBoard');if(!board)return;
+ if(!unoState){board.innerHTML='<p>Waiting for Buccha to start a game…</p>';return;}
+ const hand=unoState.hands[name]||[],top=unoState.discard[unoState.discard.length-1],myTurn=unoState.turn===name&&!unoState.winner;
+ board.innerHTML=`<div class="uno-status"><b>${esc(unoState.turn)}'s turn</b><span>${esc(unoState.message)}</span></div><div class="uno-table"><div class="uno-card-back">${unoState.deck.length} cards left</div><div class="uno-playing-card ${top.color}"><strong>${unoLabel(top.value)}</strong><small>UNO</small></div></div><div class="uno-meta"><span>Buccha: ${unoState.hands.Buccha.length} cards</span><span>Bubba: ${unoState.hands.Bubba.length} cards</span></div><div class="uno-controls"><button id="unoDraw" ${myTurn?'':'disabled'}>＋ Draw a card</button><button id="unoCall" ${hand.length===1?'':'disabled'}>Say UNO!</button>${unoState.winner?'<button id="unoRestart">Play again</button>':''}</div><h3>Your hand · ${name}</h3><div class="uno-hand">${hand.map((c,i)=>`<button class="uno-playing-card ${c.color}" data-card="${i}" ${myTurn?'':'disabled'}><strong>${unoLabel(c.value)}</strong><small>UNO</small></button>`).join('')}</div><p class="uno-note">A card must match the top card's colour or symbol. Wild cards can be played anytime.</p>`;
+ $('#unoDraw')?.addEventListener('click',()=>{if(!myTurn)return;const card=unoState.deck.pop();if(card)hand.push(card);else unoState.message='The draw pile is empty.';advanceUno();});
+ $('#unoCall')?.addEventListener('click',()=>{if(hand.length===1){unoState.unoCalled[name]=true;unoState.message=name+' called UNO!';sendUnoState();}});
+ board.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>playUnoCard(Number(b.dataset.card)));
+ $('#unoRestart')?.addEventListener('click',newUnoGame);
+}
+function unoLabel(v){return ({skip:'⊘',reverse:'⇄',draw2:'+2',wild:'W',wild4:'+4'})[v]||v;}
+function advanceUno(){const other=name==='Buccha'?'Bubba':'Buccha';unoState.turn=other;sendUnoState();}
+function playUnoCard(index){
+ if(!unoState||unoState.turn!==name||unoState.winner)return;
+ const hand=unoState.hands[name],card=hand[index],top=unoState.discard[unoState.discard.length-1];if(!card)return;
+ if(card.color!=='wild'&&card.color!==unoState.chosenColor&&card.value!==top.value){showToast('Match the colour or number ♡');return;}
+ hand.splice(index,1);unoState.discard.push(card);if(card.color==='wild')unoState.chosenColor=prompt('Choose a colour: red, yellow, green or blue','red')||'red';else unoState.chosenColor=card.color;
+ const other=name==='Buccha'?'Bubba':'Buccha';
+ if(hand.length===0){unoState.winner=name;unoState.message=name+' wins! 🎉';sendUnoState();return;}
+ if(card.value==='draw2'||card.value==='wild4'){const count=card.value==='draw2'?2:4;unoState.hands[other].push(...unoState.deck.splice(-count));}
+ if(card.value==='skip'||card.value==='draw2'||card.value==='wild4'){unoState.turn=name;}else unoState.turn=other;
+ unoState.message=name+' played '+unoLabel(card.value)+'.';sendUnoState();
+}
