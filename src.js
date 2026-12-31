@@ -44,6 +44,7 @@ async function start(create){
  channel.on('broadcast',{event:'date-start'},({payload})=>{if(payload){activeDate=payload;startDateExperience(payload,false);}});
  channel.on('broadcast',{event:'photo-saved'},()=>{if($('#albumGrid'))loadAlbum();});
  channel.on('broadcast',{event:'adventure-state'},({payload})=>{if(payload){adventureState=payload;if($('#adventureRoot'))renderAdventureState();}});
+ channel.on('broadcast',{event:'adventure-request'},()=>{if(adventureState)channel?.send({type:'broadcast',event:'adventure-state',payload:adventureState});});
  channel.on('broadcast',{event:'uno-state'},({payload})=>{if(payload){unoState=payload;if($('#unoRoot'))renderUnoState();}});
  channel.on('broadcast',{event:'uno-request'},()=>{if(name==='Buccha'&&unoState)sendUnoState();});
  channel.on('broadcast',{event:'appearance'},({payload})=>{if(payload?.id && payload.id!==playerId){players[payload.id]={...(players[payload.id]||{}),id:payload.id,name:payload.name,appearance:cleanAppearance(payload.appearance,payload.name)};renderPlayers();showToast(payload.name+' changed their look ♡');}});
@@ -229,7 +230,7 @@ function adventureScreen(){
  shell(`<main class="date-planner adventure-screen" id="adventureRoot"><header><div><div class="brand">🧭 OUR ADVENTURE</div><small>EXPLORE THE UNKNOWN · ROOM ${esc(room)}</small></div><div class="online" id="online"></div><button class="share" id="adventureBack">← Hub</button></header><section class="date-intro"><div class="hub-kicker">TWO HEARTS · ONE QUEST</div><h1>Let's go on an <em>adventure.</em></h1><p>Choose a world, collect clues, camp together and defeat its guardian.</p></section><section class="adventure-panel card"><div class="map-options"><button data-map="Snowy Mountain">🏔️<b>Snowy Mountain</b></button><button data-map="Golden Savanna">🦁<b>Golden Savanna</b></button><button data-map="Mystery Island">🏝️<b>Mystery Island</b></button></div><div id="adventureContent"></div></section></main>`);
  $('#adventureBack').onclick=hub;
  document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{adventureState={map:b.dataset.map,step:0,log:'A new journey begins!',camp:false,hp:3,bossHp:3,finished:false};publishAdventure();});
- renderAdventureState();renderPlayers();
+ channel?.send({type:'broadcast',event:'adventure-request',payload:{from:name}});renderAdventureState();renderPlayers();
 }
 function publishAdventure(){channel?.send({type:'broadcast',event:'adventure-state',payload:adventureState});renderAdventureState();}
 function renderAdventureState(){
