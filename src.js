@@ -330,13 +330,13 @@ function chooseLiarClaim(index){
 }
 function challengeLiarCard(){
  const p=unoState?.pendingBluff;if(!p||p.player===name)return;const liar=p.player,challenger=name;
- if(p.truth){if(!unoState.deck.length)unoState.deck=makeUnoDeck('liars');unoState.hands[challenger].push(unoState.deck.pop());unoState.message=challenger+' challenged, but the claim was TRUE. Challenger draws 1.';}
+ if(p.truth){unoState.discard[unoState.discard.length-1]=p.card;unoState.chosenColor=p.card.color;if(!unoState.deck.length)unoState.deck=makeUnoDeck('liars');unoState.hands[challenger].push(unoState.deck.pop());if(!unoState.hands[liar].length){const points=unoState.hands[challenger].reduce((sum,c)=>sum+unoPoints(c),0);unoState.scores[liar]=(unoState.scores[liar]||0)+points;unoState.winner=unoState.scores[liar]>=(unoState.targetScore||500)?liar:'';unoState.roundWinner=liar;unoState.message=liar+' wins: the final card was truthful!'+(unoState.winner?' Match victory!':'');}else unoState.message=challenger+' challenged, but the claim was TRUE. Challenger draws 1.';}
  else{unoState.hands[liar].push(p.card);if(!unoState.deck.length)unoState.deck=makeUnoDeck('liars');unoState.hands[liar].push(unoState.deck.pop());unoState.discard.pop();unoState.message=liar+' was caught bluffing! Card returned and +1 penalty.';}
  unoState.pendingBluff=null;unoState.turn=challenger;sendUnoState();
 }
 function acceptLiarCard(){
  if(!unoState?.pendingBluff||unoState.pendingBluff.player===name)return;
- const p=unoState.pendingBluff;unoState.pendingBluff=null;unoState.turn=name;unoState.message=name+' let the face-down claim pass. '+name+' may now play.';sendUnoState();
+ const p=unoState.pendingBluff;unoState.pendingBluff=null;unoState.turn=name;if(!unoState.hands[p.player].length){const points=unoState.hands[name].reduce((sum,c)=>sum+unoPoints(c),0);unoState.scores[p.player]=(unoState.scores[p.player]||0)+points;unoState.winner=unoState.scores[p.player]>=(unoState.targetScore||500)?p.player:'';unoState.roundWinner=p.player;unoState.message=p.player+' wins with an unchallenged final Liar’s card!'+(unoState.winner?' Match victory!':'');playSfx('win');}else unoState.message=name+' let the face-down claim pass. '+name+' may now play.';sendUnoState();
 }
 function checkNoMercyElimination(){
  if(unoState?.mode!=='mercy')return false;
