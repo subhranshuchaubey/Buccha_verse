@@ -1,0 +1,61 @@
+import { createClient } from '@supabase/supabase-js';
+import './style.css';
+
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const roomFromUrl = params.get('room');
+let supabase, channel, room = roomFromUrl || '', playerId = crypto.randomUUID(), name = '', partner = null;
+let x = 48, y = 68, facing = 1, currentPlace = 'Snowglow Square', lastMove = 0;
+let players = {}, messages = [];
+const app = $('#app');
+
+function configReady(){ return !!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY); }
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function shell(content){app.innerHTML=content;}
+function landing(){
+ shell(`<main class="landing"><div class="moon"></div><div class="intro"><div class="eyebrow">A LITTLE WORLD, JUST FOR TWO</div><h1>Snow<span>glow</span></h1><p class="sub">Our forever date <i>♡</i></p><p class="lead">Two cities. One snowy little universe.<br>Meet me where the lights never go out.</p>
+ <section class="panel"><div class="roles"><div class="role"><span>🧑🏻‍🎤</span><b>Buccha</b><small>Creates the date</small></div><div class="heart">♡</div><div class="role"><span>👩🏻‍🎤</span><b>Bubba</b><small>Joins the date</small></div></div><label>Room code <small>(only needed when joining)</small></label><input id="room" maxlength="12" placeholder="Enter Buccha's room code" value="${esc(room)}"><div class="actions"><button id="create">Enter as Buccha ♡</button><button class="ghost" id="join">Join as Bubba</button></div><small>Your character names are fixed: Buccha and Bubba. Share the invitation link after creating the room.</small></section>
+ <div class="tiny">✦ snowfall • little adventures • heartfelt moments ✦</div></div></main>`);
+ $('#create').onclick=()=>start(true); $('#join').onclick=()=>start(false);
+}
+async function start(create){
+ name=create?'Buccha':'Bubba'; room=$('#room').value.trim().toUpperCase();
+ if(!configReady()){alert('The game needs a Supabase project first. Follow SETUP.md in the project folder to connect realtime multiplayer.');return;}
+ if(create && !room) room=Math.random().toString(36).slice(2,8).toUpperCase();
+ if(!room){alert('Enter the room code from your invitation.');return;}
+ localStorage.sgRoom=room;
+ history.replaceState({},'',`?room=${encodeURIComponent(room)}`);
+ supabase=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_ANON_KEY);
+ channel=supabase.channel('snowglow-'+room,{config:{presence:{key:playerId},broadcast:{self:false}}});
+ channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();players={};Object.values(state).flat().forEach(p=>{players[p.id]=p;if(p.id!==playerId)partner=p;});renderPlayers();});
+ channel.on('broadcast',{event:'move'},({payload})=>{if(payload.id!==playerId){players[payload.id]=payload;renderPlayers();}});
+ channel.on('broadcast',{event:'chat'},({payload})=>{addChat(payload,false);});
+ channel.on('broadcast',{event:'activity'},({payload})=>{showToast(payload.text);});
+ await channel.subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:Math.random()>.5?'boy':'girl'});world();}});
+}
+function world(){
+ shell(`<main class="game"><header><div><div class="brand">❄ BUCCHA VERSE</div><small>OUR FOREVER DATE · ROOM ${esc(room)}</small></div><div class="online" id="online">♡ Waiting for your person…</div><button class="share" id="share">Invite ♡</button></header>
+ <section class="scene" id="scene"><div class="stars"></div><div class="aurora"></div><div class="mountains"></div><div class="moon2">☾</div><div class="sign">BUCCHA VERSE <span>OUR LITTLE WORLD</span></div><div class="tree t1">🎄</div><div class="tree t2">🎄</div><div class="cabin">🏠<small>LOVE LETTER LODGE</small></div><div class="cafe">☕<small>THE WARM CUP</small></div><div class="wheel">🎡<small>SKY OF US</small></div><div class="pier">✨<small>WISHING PIER</small></div><div id="actors"></div><div class="snow"></div></section>
+ <div class="under"><div class="place" id="place">📍 Snowglow Square</div><div class="controls"><button id="left">←</button><button id="up">↑</button><button id="down">↓</button><button id="right">→</button></div><span class="hint">Use arrow keys or buttons to walk</span></div>
+ <nav class="activities"><button data-place="Sky of Us">🎡<span>Ferris wheel</span></button><button data-place="The Warm Cup">☕<span>Hot chocolate</span></button><button data-place="Photo Corner">📸<span>Photo booth</span></button><button data-place="Love Letter Lodge">💌<span>Love letters</span></button><button data-place="Wishing Pier">✨<span>Make a wish</span></button></nav>
+ <section class="bottom"><div class="card"><h3>💗 Little date moments</h3><p id="prompt">Take my hand and let's wander beneath the winter lights.</p><button id="moment">Give us a moment ♡</button></div><div class="card chat"><h3>💬 Notes between us</h3><div id="messages"></div><div class="send"><input id="chatText" maxlength="180" placeholder="Send a sweet little note…"><button id="send">Send</button></div></div></section></main>`);
+ $('#share').onclick=()=>{const url=location.href; navigator.clipboard?.writeText(url).then(()=>showToast('Invitation link copied ♡')).catch(()=>prompt('Copy your invitation link:',url));};
+ $('#left').onclick=()=>move(-3,0);$('#right').onclick=()=>move(3,0);$('#up').onclick=()=>move(0,-3);$('#down').onclick=()=>move(0,3);
+ document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>visit(b.dataset.place));
+ $('#moment').onclick=moment;$('#send').onclick=sendChat;$('#chatText').onkeydown=e=>{if(e.key==='Enter')sendChat();};
+ window.onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();move(e.key==='ArrowLeft'?-2:e.key==='ArrowRight'?2:0,e.key==='ArrowUp'?-2:e.key==='ArrowDown'?2:0);}};
+ renderPlayers();
+}
+function move(dx,dy){x=Math.max(5,Math.min(95,x+dx));y=Math.max(43,Math.min(91,y+dy));const me={id:playerId,name,x,y,place:currentPlace};players[playerId]=me;channel?.send({type:'broadcast',event:'move',payload:me});renderPlayers();}
+function renderPlayers(){
+ const a=$('#actors');if(!a)return;
+ const all=Object.values(players);if(!all.some(p=>p.id===playerId))all.push({id:playerId,name,x,y});
+ a.innerHTML=all.map(p=>`<div class="avatar ${p.id===playerId?'mine':''}" style="left:${p.x}%;top:${p.y}%"><span>${p.avatar==='girl'?'👩🏻‍🎤':'🧑🏻‍🎤'}</span><b>${esc(p.name)}</b><i>♡</i></div>`).join('');
+ $('#online').textContent=partner?`♡ ${esc(partner.name)} is here with you`:'♡ Waiting for your person…';
+}
+function visit(place){currentPlace=place;$('#place').textContent='📍 '+place;channel.send({type:'broadcast',event:'activity',payload:{text:`${name} came to ${place} ♡`}});showToast(`Welcome to ${place} ♡`);const prompts={'Sky of Us':'At the top of the wheel, what would you whisper to me?','The Warm Cup':'Choose our drinks: hot chocolate or vanilla latte?','Photo Corner':'Take a screenshot together and save this memory.','Love Letter Lodge':'Write one thing you wish you could tell me face to face.','Wishing Pier':'Close your eyes. Make one wish for us.'};$('#prompt').textContent=prompts[place]||'Stay close, even when the world is far away.';}
+function moment(){const moments=['If I could pause time, I would pause it right here with you. ♡','Tell me one tiny thing that made you smile today.','Imagine I just reached for your hand. Hold it for ten seconds.','Pick our next real-life date: sunrise, rainy café or stargazing?','Send me a voice note saying what you would whisper at midnight.','Three words for us, right now?'];const p=moments[Math.floor(Math.random()*moments.length)];$('#prompt').textContent=p;channel.send({type:'broadcast',event:'activity',payload:{text:`${name} opened a little date moment ♡`}});}
+function sendChat(){const input=$('#chatText'),text=input.value.trim();if(!text)return;const msg={name,text,id:playerId};addChat(msg,true);channel.send({type:'broadcast',event:'chat',payload:msg});input.value='';}
+function addChat(m,own){const box=$('#messages');if(!box)return;box.insertAdjacentHTML('beforeend',`<div class="bubble ${own?'own':''}"><b>${esc(m.name)}</b><span>${esc(m.text)}</span></div>`);box.scrollTop=box.scrollHeight;}
+function showToast(t){const old=$('.toast');old?.remove();const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.append(el);setTimeout(()=>el.remove(),2600);}
+landing();
