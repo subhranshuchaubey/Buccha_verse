@@ -7,6 +7,7 @@ const roomFromUrl = params.get('room');
 let supabase, channel, room = roomFromUrl || '', playerId = crypto.randomUUID(), name = '', partner = null;
 let x = 48, y = 68, facing = 1, currentPlace = 'Snowglow Square', lastMove = 0, walkTimer;
 let players = {}, messages = [];
+let datePlan = {dateTime:'',kind:'Surprise date',note:'A little adventure, just for us.',updatedBy:'',updatedAt:0};
 const app = $('#app');
 
 function configReady(){ return !!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY); }
@@ -27,10 +28,11 @@ async function start(create){
  history.replaceState({},'',`?room=${encodeURIComponent(room)}`);
  supabase=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_ANON_KEY);
  channel=supabase.channel('snowglow-'+room,{config:{presence:{key:playerId},broadcast:{self:false}}});
- channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();players={};Object.values(state).flat().forEach(p=>{players[p.id]=p;if(p.id!==playerId)partner=p;});renderPlayers();});
+ channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();players={};Object.values(state).flat().forEach(p=>{players[p.id]=p;if(p.id!==playerId){partner=p;if(p.datePlan && p.datePlan.updatedAt>datePlan.updatedAt)datePlan=p.datePlan;}});renderPlayers();refreshDatePlanUI();});
  channel.on('broadcast',{event:'move'},({payload})=>{if(payload.id!==playerId){players[payload.id]=payload;renderPlayers();}});
  channel.on('broadcast',{event:'chat'},({payload})=>{addChat(payload,false);});
  channel.on('broadcast',{event:'activity'},({payload})=>{showToast(payload.text);});
+ channel.on('broadcast',{event:'date-plan'},({payload})=>{if(payload && payload.updatedAt>=datePlan.updatedAt){datePlan=payload;refreshDatePlanUI();showToast('Your shared date plan was updated ♡');}});
  await channel.subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:create?'boy':'girl',facing,walking:false});world();}});
 }
 
@@ -43,7 +45,7 @@ function hub(){
  <button class="mode-card uno-mode" id="openUno"><span class="mode-art">🃏💗</span><span class="mode-tag">A LITTLE FRIENDLY RIVALRY</span><strong>UNO</strong><small>Play cards, change the colours and try not to forget to say UNO.</small><b>Play together　→</b><i>Coming next</i></button>
  </section><footer>MADE WITH ♡ FOR BUCCHA & BUBBA <span>ROOM ${esc(room)}</span></footer></main>`);
  $('#hubShare').onclick=()=>{const url=location.href;navigator.clipboard?.writeText(url).then(()=>showToast('Invitation link copied ♡')).catch(()=>prompt('Copy your invitation link:',url));};
- $('#openDate').onclick=()=>world();
+ $('#openDate').onclick=()=>datePlanner();
  $('#openAdventure').onclick=()=>showToast('Adventure mode is coming in the next update ♡');
  $('#openUno').onclick=()=>showToast('Two-player UNO is coming in the next update ♡');
  renderPlayers();
@@ -66,7 +68,7 @@ function move(dx,dy){if(dx)facing=dx<0?-1:1;x=Math.max(5,Math.min(95,x+dx));y=Ma
 function renderPlayers(){
  const a=$('#actors');if(!a)return;
  const all=Object.values(players);if(!all.some(p=>p.id===playerId))all.push({id:playerId,name,x,y});
- a.innerHTML=all.map(p=>`<div class="avatar ${p.id===playerId?'mine':''} ${p.walking?'walking':''} ${p.facing===-1?'face-left':''}" style="left:${p.x}%;top:${p.y}%"><div class="character ${p.avatar==='girl'?'girl':'boy'}"><span class="hair"></span><span class="head"><i class="eye eye-left"></i><i class="eye eye-right"></i><i class="smile"></i></span><span class="scarf"></span><span class="coat"><i class="arm arm-left"></i><i class="arm arm-right"></i></span><span class="legs"><i></i><i></i></span></div><b>${esc(p.name)}</b><i class="heart">♡</i></div>`).join('');
+ a.innerHTML=all.map(p=>`<div class="avatar ${p.id===playerId?'mine':''} ${p.walking?'walking':''} ${p.facing===-1?'face-left':''}" style="left:${p.x}%;top:${p.y}%"><div class="character ${p.name==='Bubba'?'girl':'boy'}"><span class="hair"></span><span class="head"><i class="eye eye-left"></i><i class="eye eye-right"></i><i class="smile"></i></span><span class="scarf"></span><span class="coat"><i class="arm arm-left"></i><i class="arm arm-right"></i></span><span class="skirt"></span><span class="bow"></span><span class="legs"><i></i><i></i></span></div><b>${esc(p.name)}</b><i class="heart">♡</i></div>`).join('');
  $('#online').textContent=partner?`♡ ${esc(partner.name)} is here with you`:'♡ Waiting for your person…';
 }
 function visit(place){currentPlace=place;$('#place').textContent='📍 '+place;channel.send({type:'broadcast',event:'activity',payload:{text:`${name} came to ${place} ♡`}});showToast(`Welcome to ${place} ♡`);const prompts={'Sky of Us':'At the top of the wheel, what would you whisper to me?','The Warm Cup':'Choose our drinks: hot chocolate or vanilla latte?','Photo Corner':'Take a screenshot together and save this memory.','Love Letter Lodge':'Write one thing you wish you could tell me face to face.','Wishing Pier':'Close your eyes. Make one wish for us.'};$('#prompt').textContent=prompts[place]||'Stay close, even when the world is far away.';}
