@@ -34,3 +34,22 @@
 .mode-art{font-size:42px;min-height:66px;display:flex;align-items:center}.mode-tag{font-size:9px;letter-spacing:2px;color:#f4c7df}.mode-card strong{font:600 27px 'Playfair Display'}.mode-card small{font-size:12px;line-height:1.7;color:#e5d8ec;min-height:60px}.mode-card b{font-size:11px;color:#ffd7eb;margin-top:auto}.mode-card i{font-size:9px;font-style:normal;color:#e8d4f0;background:#ffffff16;border-radius:20px;padding:5px 9px}
 .hub footer{display:flex;justify-content:space-between;gap:12px;margin-top:38px;font-size:9px;letter-spacing:2px;color:#b8a5cb}
 @media(max-width:720px){.mode-grid{grid-template-columns:1fr}.mode-card{min-height:225px}.hub{padding:16px 13px}.hub-hero{padding:35px 5px 26px}.hub footer{font-size:8px;letter-spacing:1px}}
+
+/* Distinct feminine Bubba silhouette and outfit */
+.character.girl .hair{left:4px;top:-2px;width:35px;height:34px;border-radius:48% 48% 35% 35%;background:#542c55;clip-path:polygon(8% 0,92% 0,100% 30%,91% 100%,77% 78%,72% 43%,57% 75%,48% 42%,33% 77%,20% 100%,9% 74%,0 35%)}
+.character.girl .head{left:11px;top:5px;width:21px;height:22px}
+.character.girl .head:after{content:'✦';position:absolute;right:-4px;top:3px;font-size:8px;color:#ffe3a8}
+.character.girl .eye{height:5px;width:3px}.character.girl .eye:after{content:'';position:absolute;top:-2px;left:-1px;width:5px;height:2px;border-top:1px solid #39263b;border-radius:50%}
+.character.girl .scarf{background:#ffb5dc;top:25px;height:7px}
+.character.girl .coat{left:7px;top:31px;width:29px;height:27px;border-radius:10px 10px 4px 4px;background:#d86ca9}
+.character.girl .coat:before{content:'';position:absolute;left:9px;top:0;width:9px;height:7px;background:#ffe1f0;clip-path:polygon(0 0,100% 0,50% 100%)}
+.character.girl .skirt{position:absolute;z-index:3;left:4px;top:54px;width:35px;height:15px;background:linear-gradient(90deg,#b94f91,#f2a5ce 50%,#b94f91);clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);border-bottom:1px solid #ffe0ef}
+.character.girl .bow{position:absolute;z-index:6;left:27px;top:23px;width:12px;height:9px;background:#ffcee5;clip-path:polygon(0 50%,45% 0,50% 40%,100% 0,100% 100%,50% 60%,45% 100%)}
+.character.girl .legs{top:67px}.character.girl .legs i{background:#f0c4d8}.character.girl .legs i:after{background:#fff0f7}
+.character.boy .hair{left:8px;top:0;width:27px;height:15px;background:#30213c}.character.boy .coat{background:#547db9}
+.character.boy .skirt,.character.boy .bow{display:none}
+.date-planner{max-width:1000px;min-height:100vh;margin:auto;padding:22px;background:radial-gradient(ellipse at 50% 25%,#49305f,#211a39 60%,#141329)}
+.date-intro{text-align:center;padding:40px 10px 28px}.date-intro h1{font:600 clamp(38px,7vw,62px) 'Playfair Display';color:#fff0f7;margin:12px 0}.date-intro h1 em{color:#f2a9d0}.date-intro p{color:#d8c7e5;font-size:13px}
+.date-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:850px;margin:0 auto}.date-form h2,.date-preview h2{font:600 23px 'Playfair Display';color:#ffe0f0;margin:0 0 18px}.date-form label{display:block;margin:14px 0 7px;color:#f2cce0;font-size:12px}.date-form input,.date-form select,.date-form textarea{width:100%;padding:12px;border:1px solid #ffffff30;border-radius:12px;background:#ffffff12;color:#fff;font:inherit;outline:none}.date-form select option{color:#271d3b}.date-form textarea{resize:vertical}.save-date{width:100%;margin-top:16px}.back-hub{width:100%;margin-top:9px;background:#ffffff12;color:#ffe4f3;border:1px solid #ffffff25;box-shadow:none}
+.date-preview{display:flex;flex-direction:column;justify-content:center;min-height:360px;background:linear-gradient(145deg,#744d7a99,#32274f)}.preview-sparkle{color:#ffc7e2;font-size:22px;margin-bottom:25px}.preview-label{font-size:9px;letter-spacing:3px;color:#f4c7df}.date-preview h2{font-size:29px;line-height:1.35;margin:13px 0}.preview-kind{display:inline-block;align-self:flex-start;padding:7px 12px;border-radius:20px;background:#ffffff18;color:#ffd8eb;font-size:11px}.date-preview p{color:#e6d8ec;font-size:13px;line-height:1.7;white-space:pre-wrap}.sync-status{font-size:10px;color:#e7b9d4;margin-top:12px}.preview-footer{margin-top:35px;text-align:center;letter-spacing:3px;font-size:9px;color:#f4d8e8}.preview-footer span{color:#ff9dca}
+@media(max-width:700px){.date-planner{padding:14px}.date-layout{grid-template-columns:1fr}.date-preview{min-height:280px}.date-intro{padding:30px 6px 20px}}
