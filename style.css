@@ -85,3 +85,18 @@
 .activity-icon{font-size:48px;margin-bottom:10px}.activity-modal h2{font:600 29px 'Playfair Display';color:#ffe2f1;margin:10px 0}.activity-modal p{color:#e6d8ed;font-size:13px;line-height:1.7}.activity-modal label{display:block;margin:18px 0 7px;color:#f2cce0;font-size:12px}.activity-modal textarea{width:100%;padding:12px;border:1px solid #ffffff30;border-radius:12px;background:#ffffff12;color:white;font:inherit;resize:vertical}
 .activity-choices{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.activity-choice{background:#ffffff14;color:#ffe2f1;border:1px solid #ffffff25;box-shadow:none;font-size:12px;padding:9px 13px}.activity-choice.selected{background:#ffd7eb;color:#392342;border-color:#ffd7eb}.activity-result{margin-top:13px;color:#ffd7eb;font-size:12px;min-height:18px}
 @media(max-width:650px){.hub-actions{gap:5px}.hub-actions .share{padding:9px 11px;font-size:10px}.activity-modal{padding:23px 18px}}
+
+/* Shared date start, couple photo booth and keepsake album */
+.start-date{background:linear-gradient(110deg,#ed9fc8,#a77cc5);color:#271b3c;font-weight:700}
+.start-hint{font-size:11px;color:#e7c7df;line-height:1.5;margin:10px 0}
+.photo-modal{width:min(100%,620px)}
+.photo-modal input{width:100%;padding:12px;border:1px solid #ffffff30;border-radius:12px;background:#ffffff12;color:#fff;font:inherit}
+.photo-preview{display:grid;place-items:center;min-height:180px;margin:15px 0;padding:10px;border:1px dashed #f5c6df66;border-radius:14px;background:#ffffff0a;color:#f6d7e8;font-size:12px;text-align:center}
+.photo-preview img{display:block;width:100%;max-height:330px;object-fit:contain;border-radius:10px}
+.save-date:disabled{opacity:.45;cursor:not-allowed}
+.album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:900px;margin:0 auto 40px}
+.album-photo{overflow:hidden;border:1px solid #ffffff24;border-radius:17px;background:#ffffff10;box-shadow:0 12px 32px #09071d55}
+.album-photo img{display:block;width:100%;aspect-ratio:1000/650;object-fit:cover;background:#352448}
+.album-photo div{padding:13px 15px}.album-photo b{color:#ffe0f0;font:600 17px 'Playfair Display'}.album-photo p{margin:7px 0;color:#e7d5e8;font-size:12px}.album-photo small,.album-empty{color:#cdb8d6;font-size:10px}
+.album-empty{grid-column:1/-1;text-align:center;padding:45px 15px;font-size:13px}
+@media(max-width:650px){.album-grid{grid-template-columns:1fr}.date-planner header{flex-wrap:wrap}}
