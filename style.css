@@ -133,3 +133,15 @@
 .uno-hand .uno-playing-card{width:54px;height:82px;padding:3px;cursor:pointer}.uno-hand .uno-playing-card strong{font-size:22px}.uno-hand .uno-playing-card small{font-size:7px}
 .uno-note{text-align:center;color:#d7e9df;font-size:11px;line-height:1.5}
 @media(max-width:650px){.map-options{grid-template-columns:1fr}.map-options button{min-height:75px;flex-direction:row}.uno-table{padding:20px 5px}.uno-status{flex-direction:column}}
+
+/* UNO sound and house-rule settings */
+.uno-rules{max-width:850px;margin:0 auto 16px;background:linear-gradient(145deg,#ffffff16,#ffffff09)}
+.uno-rules h3{font:600 20px 'Playfair Display';color:#ffe2f1;margin:0 0 14px}
+.rule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.rule-grid label{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid #ffffff25;border-radius:12px;background:#ffffff0c;color:#f8dfec;font-size:12px;cursor:pointer}
+.rule-grid input{width:17px;height:17px;accent-color:#e99bc5}
+.uno-rules>button{width:100%;max-width:260px}
+.uno-meta{flex-wrap:wrap}
+.uno-hand .uno-playing-card small{font-size:7px;letter-spacing:.3px}
+.uno-playing-card.wild4{background:linear-gradient(135deg,#e33d54 0 25%,#e5b92d 25% 50%,#299c68 50% 75%,#3279cf 75%)}
+@media(max-width:650px){.rule-grid{grid-template-columns:1fr}.uno-rules{padding:18px}.uno-rules>button{max-width:none}}
