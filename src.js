@@ -33,6 +33,22 @@ async function start(create){
  channel.on('broadcast',{event:'activity'},({payload})=>{showToast(payload.text);});
  await channel.subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:create?'boy':'girl',facing,walking:false});world();}});
 }
+
+function hub(){
+ shell(`<main class="hub"><header><div><div class="brand">✦ BUCCHA VERSE</div><small>ONE LITTLE UNIVERSE · JUST FOR TWO</small></div><div class="online" id="online">♡ Waiting for your person…</div><button class="share" id="hubShare">Invite ♡</button></header>
+ <section class="hub-hero"><div class="hub-kicker">WELCOME TO OUR WORLD</div><h1>Every moment is <em>ours.</em></h1><p>Choose where our story goes next, Buccha & Bubba.</p><div class="hub-hearts">♡　✦　♡</div></section>
+ <section class="mode-grid">
+ <button class="mode-card date-mode" id="openDate"><span class="mode-art">🌙❄️</span><span class="mode-tag">OUR LITTLE ESCAPE</span><strong>Custom Date</strong><small>Plan a date, wander together and make memories in our winter world.</small><b>Enter our date　→</b></button>
+ <button class="mode-card adventure-mode" id="openAdventure"><span class="mode-art">🏔️🧭</span><span class="mode-tag">A JOURNEY FOR TWO</span><strong>Adventure</strong><small>Explore snowy mountains, golden savannas and mysterious islands.</small><b>Explore together　→</b><i>Coming next</i></button>
+ <button class="mode-card uno-mode" id="openUno"><span class="mode-art">🃏💗</span><span class="mode-tag">A LITTLE FRIENDLY RIVALRY</span><strong>UNO</strong><small>Play cards, change the colours and try not to forget to say UNO.</small><b>Play together　→</b><i>Coming next</i></button>
+ </section><footer>MADE WITH ♡ FOR BUCCHA & BUBBA <span>ROOM ${esc(room)}</span></footer></main>`);
+ $('#hubShare').onclick=()=>{const url=location.href;navigator.clipboard?.writeText(url).then(()=>showToast('Invitation link copied ♡')).catch(()=>prompt('Copy your invitation link:',url));};
+ $('#openDate').onclick=()=>world();
+ $('#openAdventure').onclick=()=>showToast('Adventure mode is coming in the next update ♡');
+ $('#openUno').onclick=()=>showToast('Two-player UNO is coming in the next update ♡');
+ renderPlayers();
+}
+
 function world(){
  shell(`<main class="game"><header><div><div class="brand">❄ BUCCHA VERSE</div><small>OUR FOREVER DATE · ROOM ${esc(room)}</small></div><div class="online" id="online">♡ Waiting for your person…</div><button class="share" id="share">Invite ♡</button></header>
  <section class="scene" id="scene"><div class="stars"></div><div class="aurora"></div><div class="mountains"></div><div class="moon2">☾</div><div class="sign">BUCCHA VERSE <span>OUR LITTLE WORLD</span></div><div class="tree t1">🎄</div><div class="tree t2">🎄</div><div class="cabin">🏠<small>LOVE LETTER LODGE</small></div><div class="cafe">☕<small>THE WARM CUP</small></div><div class="wheel">🎡<small>SKY OF US</small></div><div class="pier">✨<small>WISHING PIER</small></div><div id="actors"></div><div class="snow"></div></section>
