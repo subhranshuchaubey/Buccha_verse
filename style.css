@@ -76,3 +76,12 @@
 .character.accessory-cap .head-accessory{position:absolute;z-index:7;left:5px;top:-6px;width:32px;height:14px;background:#d56ca9;border-radius:16px 16px 3px 3px;border-bottom:3px solid #ffe0ef}
 .character.girl.accessory-bow .head-accessory{right:0}.character.girl .bow{display:none}
 @media(max-width:700px){.custom-layout{grid-template-columns:1fr}.customize-mode{grid-column:auto}.custom-preview{min-height:330px}}
+
+/* Hub navigation and interactive location activities */
+.hub-actions{display:flex;gap:8px;align-items:center}.hub-actions .share{white-space:nowrap}
+.activity-backdrop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#090717cc;backdrop-filter:blur(8px)}
+.activity-modal{position:relative;width:min(100%,480px);max-height:90vh;overflow:auto;padding:28px;background:linear-gradient(145deg,#684875,#29213f);box-shadow:0 24px 90px #0009}
+.activity-close{position:absolute;right:14px;top:14px;width:36px;height:36px;padding:0;background:#ffffff20;color:white;font-size:22px}
+.activity-icon{font-size:48px;margin-bottom:10px}.activity-modal h2{font:600 29px 'Playfair Display';color:#ffe2f1;margin:10px 0}.activity-modal p{color:#e6d8ed;font-size:13px;line-height:1.7}.activity-modal label{display:block;margin:18px 0 7px;color:#f2cce0;font-size:12px}.activity-modal textarea{width:100%;padding:12px;border:1px solid #ffffff30;border-radius:12px;background:#ffffff12;color:white;font:inherit;resize:vertical}
+.activity-choices{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.activity-choice{background:#ffffff14;color:#ffe2f1;border:1px solid #ffffff25;box-shadow:none;font-size:12px;padding:9px 13px}.activity-choice.selected{background:#ffd7eb;color:#392342;border-color:#ffd7eb}.activity-result{margin-top:13px;color:#ffd7eb;font-size:12px;min-height:18px}
+@media(max-width:650px){.hub-actions{gap:5px}.hub-actions .share{padding:9px 11px;font-size:10px}.activity-modal{padding:23px 18px}}
