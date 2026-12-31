@@ -286,7 +286,7 @@ function renderUnoState(){
  $('#unoCall')?.addEventListener('click',()=>{if(hand.length===1){unoState.unoCalled[name]=true;unoState.message=name+' called UNO!';playSfx('uno');sendUnoState();}});
  $('#unoPass')?.addEventListener('click',()=>{if(unoState.drawnCardIndex!=null&&myTurn){unoState.drawnCardIndex=null;unoState.turn=other;unoState.message=name+' passed after drawing.';sendUnoState();}});
  $('#unoChallenge')?.addEventListener('click',()=>{if(!missed)return;for(let i=0;i<2;i++){if(!unoState.deck.length)unoState.deck=makeUnoDeck();unoState.hands[other].push(unoState.deck.pop());}unoState.unoCalled[other]=true;unoState.message=name+' caught '+other+' forgetting UNO. +2 cards!';playSfx('penalty');sendUnoState();});
- board.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.card),c=hand[i];if(unoRules.sameNumber&&/^\\d$/.test(c?.value||'')){chooseUnoGroup(i);return;}if(c?.color==='wild')chooseUnoColour(i);else playUnoCard(i);});$('#unoRestart')?.addEventListener('click',newUnoGame);
+ board.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.card),c=hand[i];if(unoRules.sameNumber&&/^\d$/.test(c?.value||'')){chooseUnoGroup(i);return;}if(c?.color==='wild')chooseUnoColour(i);else playUnoCard(i);});$('#unoRestart')?.addEventListener('click',newUnoGame);
 }
 function chooseUnoGroup(index){
  const hand=unoState?.hands?.[name]||[],chosen=hand[index];if(!chosen)return;
@@ -299,7 +299,7 @@ function chooseUnoGroup(index){
 function playUnoGroup(indices,topIndex){
  const hand=unoState?.hands?.[name]||[],cards=indices.map(i=>hand[i]);if(cards.length<2||cards.some(c=>!c||c.value!==cards[0].value)){showToast('Choose cards with the same number.');return;}
  if(unoState.pendingDraw){showToast('Finish the pending draw before playing a group.');return;}
- if(!isUnoPlayable(cards[0],unoState)){showToast('Your matching number must be playable first.');return;}
+ if(!cards.some(c=>isUnoPlayable(c,unoState))){showToast('At least one selected card must match the active colour or number.');return;}
  const top=hand[topIndex],other=name==='Buccha'?'Bubba':'Buccha';if(!indices.includes(topIndex))return;
  indices.slice().sort((a,b)=>b-a).forEach(i=>hand.splice(i,1));
  indices.forEach(i=>unoState.discard.push(cards[indices.indexOf(i)]));unoState.chosenColor=top.color;unoState.drawnCardIndex=null;
