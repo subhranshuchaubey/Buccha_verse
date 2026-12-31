@@ -247,13 +247,24 @@ function sendUnoState(){
  renderUnoState();
  channel?.send({type:'broadcast',event:'uno-state',payload:unoState});
 }
-function makeUnoDeck(){
+function makeUnoDeck(mode='classic'){
  const colors=['red','yellow','green','blue'],deck=[];
- for(const color of colors){deck.push({color,value:'0'});for(let n=1;n<=9;n++)for(let k=0;k<2;k++)deck.push({color,value:String(n)});for(const value of ['skip','reverse','draw2'])for(let k=0;k<2;k++)deck.push({color,value});}
- for(let k=0;k<4;k++)deck.push({color:'wild',value:'wild'},{color:'wild',value:'wild4'});
+ if(mode==='liars'){
+  for(const color of colors){for(let n=0;n<=9;n++){deck.push({color,value:String(n),liar:false},{color,value:String(n),liar:true});}for(const value of ['skip','reverse','draw2'])for(let k=0;k<2;k++)deck.push({color,value,liar:true});}
+  for(let k=0;k<4;k++)deck.push({color:'wild',value:'wild4',liar:true},{color:'wild',value:'liarChallenge',liar:false});
+ }else{
+  for(const color of colors){deck.push({color,value:'0'});for(let n=1;n<=9;n++)for(let k=0;k<2;k++)deck.push({color,value:String(n)});for(const value of ['skip','reverse','draw2'])for(let k=0;k<2;k++)deck.push({color,value});}
+  for(let k=0;k<4;k++)deck.push({color:'wild',value:'wild'},{color:'wild',value:'wild4'});
+  if(mode==='mercy'){
+   for(let k=0;k<4;k++)deck.push({color:'wild',value:'wildDraw6'},{color:'wild',value:'wildDraw10'},{color:'wild',value:'wildReverseDraw4'},{color:'wild',value:'colorRoulette'});
+   for(const color of colors)for(let k=0;k<2;k++)deck.push({color,value:'draw4'},{color,value:'skipEveryone'},{color,value:'discardAll'});
+   while(deck.length<168)deck.push({color:colors[deck.length%4],value:String(deck.length%10)});
+  }
+ }
  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}return deck;
 }
 let unoRules={stacking:false,sevenZero:false,drawUntil:false,sameNumber:false};
+let unoSelectedMode='classic';
 let soundEnabled=localStorage.getItem('bvSound')!=='off';
 let audioContext;
 function playSfx(kind='card'){
@@ -261,10 +272,10 @@ function playSfx(kind='card'){
 }
 function newUnoGame(){
  if(!isHost){showToast('Only the room Host can start or restart UNO ♡');return;}
- const deck=makeUnoDeck(),hands={Buccha:deck.splice(0,7),Bubba:deck.splice(0,7)};let first=deck.shift();while(first.color==='wild'){deck.push(first);first=deck.shift();}
- const rules={stacking:!!$('#ruleStack')?.checked,sevenZero:!!$('#ruleSevenZero')?.checked,drawUntil:!!$('#ruleDrawUntil')?.checked,sameNumber:!!$('#ruleSameNumber')?.checked};
+ const mode=$('#unoMode')?.value||unoSelectedMode||unoState?.mode||'classic';unoSelectedMode=mode;const deck=makeUnoDeck(mode),hands={Buccha:deck.splice(0,7),Bubba:deck.splice(0,7)};let first=deck.shift();while(first.color==='wild'&&first.value!=='liarChallenge'){deck.push(first);first=deck.shift();}
+ const rules={stacking:mode==='mercy'||!!$('#ruleStack')?.checked,sevenZero:mode==='mercy'||!!$('#ruleSevenZero')?.checked,drawUntil:mode==='mercy'||!!$('#ruleDrawUntil')?.checked,sameNumber:!!$('#ruleSameNumber')?.checked};
  unoRules=rules;const scores=unoState?.winner?{Buccha:0,Bubba:0}:(unoState?.scores||{Buccha:0,Bubba:0});
- const target=Math.max(50,Number($('#unoTarget')?.value)||unoState?.targetScore||500);unoState={hands,deck,discard:[first],turn:'Buccha',chosenColor:first.color,direction:1,message:'Buccha goes first. Match the colour or number!',winner:'',roundWinner:'',unoCalled:{Buccha:false,Bubba:false},rules,pendingDraw:0,drawnCardIndex:null,scores,targetScore:target};
+ const target=Math.max(50,Number($('#unoTarget')?.value)||unoState?.targetScore||500);unoState={mode,hands,deck,discard:[first],turn:'Buccha',chosenColor:first.color,direction:1,message:'Buccha goes first. Match the colour or number!',winner:'',roundWinner:'',unoCalled:{Buccha:false,Bubba:false},rules,pendingDraw:0,drawnCardIndex:null,scores,targetScore:target,pendingBluff:null};
  sendUnoState();playSfx('turn');
 }
 function unoScreen(){
