@@ -56,3 +56,23 @@
 
 /* Keep character body parts free of generic avatar emoji styling */
 .avatar .character span{font-size:initial;filter:none;}
+
+/* Character customization studio */
+.customize-mode{grid-column:1/-1;min-height:185px;background:linear-gradient(145deg,#76518c99,#34264f)}
+.custom-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:850px;margin:0 auto}.custom-layout .date-form select{cursor:pointer}
+.custom-preview{align-items:center;text-align:center;min-height:420px}.custom-preview .preview-sparkle{margin-bottom:14px}.custom-character-preview{display:grid;place-items:center;width:100%;min-height:175px;padding:12px;background:#ffffff0a;border:1px solid #ffffff18;border-radius:18px;margin:14px 0}
+.custom-character-preview .character{transform:scale(1.65);transform-origin:center 80%;margin:24px 0 30px}.custom-character-preview .character .legs{display:block}
+.custom-preview h2{margin:12px 0 4px}.custom-preview p{font-size:11px;color:#e8cce0}
+.character[class*='haircolor-'] .hair{background:#30213c}.character.haircolor-dark .hair{background:#30213c}.character.haircolor-brown .hair{background:#74452f}.character.haircolor-blonde .hair{background:#e5bd65}.character.haircolor-plum .hair{background:#542c65}.character.haircolor-pink .hair{background:#e887b8}.character.haircolor-silver .hair{background:#c4c8d9}.character.haircolor-blue .hair{background:#477bb7}
+.character.outfit-blue .coat{background:#547db9}.character.outfit-rose .coat{background:#d86ca9}.character.outfit-purple .coat{background:#8e75c7}.character.outfit-mint .coat{background:#5eaa9a}.character.outfit-red .coat{background:#b94c60}.character.outfit-black .coat{background:#414052}.character.outfit-yellow .coat{background:#d6a642}
+.character.outfit-blue .skirt{background:linear-gradient(90deg,#41699e,#9abbe9 50%,#41699e)}.character.outfit-purple .skirt{background:linear-gradient(90deg,#6d55a9,#c0a9ec 50%,#6d55a9)}.character.outfit-mint .skirt{background:linear-gradient(90deg,#438f7e,#a8e1ce 50%,#438f7e)}.character.outfit-red .skirt{background:linear-gradient(90deg,#96364e,#ed9aaa 50%,#96364e)}.character.outfit-black .skirt{background:linear-gradient(90deg,#292735,#77758d 50%,#292735)}.character.outfit-yellow .skirt{background:linear-gradient(90deg,#b8872c,#f4d77c 50%,#b8872c)}
+.character.hair-short .hair{height:15px}.character.hair-spiky .hair{height:23px;clip-path:polygon(0 35%,12% 0,28% 35%,43% 0,57% 34%,75% 0,100% 28%,90% 100%,10% 100%)}
+.character.girl.hair-bob .hair{height:28px;width:33px;left:5px;clip-path:polygon(5% 0,95% 0,100% 100%,78% 82%,65% 100%,48% 77%,30% 100%,15% 82%,0 100%)}
+.character.girl.hair-long .hair{height:43px;width:37px;left:3px;clip-path:polygon(8% 0,92% 0,100% 35%,87% 100%,75% 77%,65% 100%,50% 67%,34% 100%,20% 76%,0 100%,0 30%)}
+.character.girl.hair-twin .hair{height:26px;width:32px;left:5px;clip-path:polygon(5% 0,95% 0,100% 100%,76% 80%,66% 100%,50% 65%,33% 100%,22% 80%,0 100%)}.character.girl.hair-twin:before,.character.girl.hair-twin:after{content:'';position:absolute;z-index:4;top:12px;width:11px;height:27px;background:inherit;border-radius:8px}.character.girl.hair-twin:before{left:0}.character.girl.hair-twin:after{right:0}
+.character.hair-wavy .hair{border-radius:45% 45% 35% 35%;filter:drop-shadow(2px 3px 0 currentColor)}
+.character.accessory-none .head-accessory{display:none}.character.accessory-bow .head-accessory{position:absolute;z-index:7;top:19px;right:0;width:14px;height:11px;background:#ffcee5;clip-path:polygon(0 50%,45% 0,50% 40%,100% 0,100% 100%,50% 60%,45% 100%)}
+.character.accessory-star .head-accessory:after{content:'✦';position:absolute;z-index:7;right:-2px;top:2px;color:#ffe68b;font-size:13px}.character.accessory-crown .head-accessory{position:absolute;z-index:7;top:-8px;left:13px;width:17px;height:11px;background:#ffe18b;clip-path:polygon(0 100%,10% 0,40% 55%,55% 0,78% 55%,100% 0,100% 100%)}
+.character.accessory-cap .head-accessory{position:absolute;z-index:7;left:5px;top:-6px;width:32px;height:14px;background:#d56ca9;border-radius:16px 16px 3px 3px;border-bottom:3px solid #ffe0ef}
+.character.girl.accessory-bow .head-accessory{right:0}.character.girl .bow{display:none}
+@media(max-width:700px){.custom-layout{grid-template-columns:1fr}.customize-mode{grid-column:auto}.custom-preview{min-height:330px}}
