@@ -36,7 +36,7 @@ async function start(create){
  history.replaceState({},'',`?room=${encodeURIComponent(room)}`);
  supabase=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_ANON_KEY);
  channel=supabase.channel('snowglow-'+room,{config:{presence:{key:playerId},broadcast:{self:false}}});
- channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();players={};Object.values(state).flat().forEach(p=>{players[p.id]=p;if(p.id!==playerId){partner=p;if(p.datePlan && p.datePlan.updatedAt>datePlan.updatedAt)datePlan=p.datePlan;}});renderPlayers();refreshDatePlanUI();});
+ channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();partner=null;players={};Object.values(state).flat().forEach(p=>{players[p.id]=p;if(p.id!==playerId){partner=p;if(p.datePlan && p.datePlan.updatedAt>datePlan.updatedAt)datePlan=p.datePlan;}});renderPlayers();refreshDatePlanUI();});
  channel.on('broadcast',{event:'move'},({payload})=>{if(payload.id!==playerId){players[payload.id]=payload;renderPlayers();}});
  channel.on('broadcast',{event:'chat'},({payload})=>{addChat(payload,false);});
  channel.on('broadcast',{event:'activity'},({payload})=>{showToast(payload.text);});
