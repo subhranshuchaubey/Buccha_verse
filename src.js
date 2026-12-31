@@ -39,11 +39,11 @@ async function start(create){
  channel.on('broadcast',{event:'activity'},({payload})=>{showToast(payload.text);});
  channel.on('broadcast',{event:'date-plan'},({payload})=>{if(payload && payload.updatedAt>=datePlan.updatedAt){datePlan=payload;refreshDatePlanUI();showToast('Your shared date plan was updated ♡');}});
  channel.on('broadcast',{event:'appearance'},({payload})=>{if(payload?.id && payload.id!==playerId){players[payload.id]={...(players[payload.id]||{}),id:payload.id,name:payload.name,appearance:cleanAppearance(payload.appearance,payload.name)};renderPlayers();showToast(payload.name+' changed their look ♡');}});
- await channel.subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:create?'boy':'girl',facing,walking:false,appearance});world();}});
+ await channel.subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:create?'boy':'girl',facing,walking:false,appearance});hub();}});
 }
 
 function hub(){
- shell(`<main class="hub"><header><div><div class="brand">✦ BUCCHA VERSE</div><small>ONE LITTLE UNIVERSE · JUST FOR TWO</small></div><div class="online" id="online">♡ Waiting for your person…</div><button class="share" id="hubShare">Invite ♡</button></header>
+ shell(`<main class="hub"><header><div><div class="brand">✦ BUCCHA VERSE</div><small>ONE LITTLE UNIVERSE · JUST FOR TWO</small></div><div class="online" id="online">♡ Waiting for your person…</div><div class="hub-actions"><button class="share" id="enterWorld">Enter winter world ❄</button><button class="share" id="hubShare">Invite ♡</button></div></header>
  <section class="hub-hero"><div class="hub-kicker">WELCOME TO OUR WORLD</div><h1>Every moment is <em>ours.</em></h1><p>Choose where our story goes next, Buccha & Bubba.</p><div class="hub-hearts">♡　✦　♡</div></section>
  <section class="mode-grid">
  <button class="mode-card date-mode" id="openDate"><span class="mode-art">🌙❄️</span><span class="mode-tag">OUR LITTLE ESCAPE</span><strong>Custom Date</strong><small>Plan a date, wander together and make memories in our winter world.</small><b>Enter our date　→</b></button>
@@ -51,6 +51,7 @@ function hub(){
  <button class="mode-card uno-mode" id="openUno"><span class="mode-art">🃏💗</span><span class="mode-tag">A LITTLE FRIENDLY RIVALRY</span><strong>UNO</strong><small>Play cards, change the colours and try not to forget to say UNO.</small><b>Play together　→</b><i>Coming next</i></button>
  <button class="mode-card customize-mode" id="openCustomize"><span class="mode-art">🎨✨</span><span class="mode-tag">MAKE YOUR AVATAR YOURS</span><strong>Customize Characters</strong><small>Change hairstyles, hair colours, outfits and accessories for Buccha or Bubba.</small><b>Style our characters　→</b></button>
  </section><footer>MADE WITH ♡ FOR BUCCHA & BUBBA <span>ROOM ${esc(room)}</span></footer></main>`);
+ $('#enterWorld').onclick=()=>world();
  $('#hubShare').onclick=()=>{const url=location.href;navigator.clipboard?.writeText(url).then(()=>showToast('Invitation link copied ♡')).catch(()=>prompt('Copy your invitation link:',url));};
  $('#openDate').onclick=()=>datePlanner();
  $('#openCustomize').onclick=()=>customizeScreen();
@@ -84,20 +85,21 @@ function datePlanner(){
  shell(`<main class="date-planner"><header><div><div class="brand">♡ OUR CUSTOM DATE</div><small>PLAN A LITTLE MOMENT TOGETHER · ROOM ${esc(room)}</small></div><div class="online" id="online">♡ Waiting for your person…</div><button class="share" id="dateShare">Invite ♡</button></header>
  <section class="date-intro"><div class="hub-kicker">THE BEST DAY IS THE ONE WE CHOOSE</div><h1>Let's make a <em>date</em> of it.</h1><p>Pick a time, choose our kind of date and leave a little note.</p></section>
  <div class="date-layout"><section class="date-form card"><h2>💌 Plan our date</h2><label for="dateTime">Date & time</label><input id="dateTime" type="datetime-local" value="${esc(datePlan.dateTime)}">
- <label for="dateKind">What should we do?</label><select id="dateKind"><option>Surprise date</option><option>Cozy café date</option><option>Movie night</option><option>Stargazing</option><option>Picnic together</option><option>Virtual dinner</option><option>Adventure day</option><option>Just us time</option></select>
+ <label for="dateKind">What should we do?</label><select id="dateKind"><option>Surprise date</option><option>Ferris wheel date</option><option>Coffee date</option><option>Photo booth date</option><option>Movie night</option><option>Stargazing</option><option>Picnic together</option><option>Virtual dinner</option><option>Adventure day</option><option>Just us time</option><option value="Custom event">Custom event</option></select>
+ <label for="customEvent">Name your event (optional)</label><input id="customEvent" maxlength="60" placeholder="e.g. Our midnight rooftop date">
  <label for="dateNote">A little note for each other</label><textarea id="dateNote" rows="4" maxlength="300" placeholder="What are you looking forward to?">${esc(datePlan.note)}</textarea><button id="saveDate" class="save-date">Save our date ♡</button><button id="backHub" class="back-hub">← Back to our world</button></section>
  <aside class="date-preview card"><div class="preview-sparkle">✦　♡　✦</div><div class="preview-label">OUR NEXT LITTLE MEMORY</div><h2 id="dateSummary">Choose a date and time…</h2><div class="preview-kind" id="dateKindSummary">${esc(datePlan.kind)}</div><p id="dateNoteSummary">${esc(datePlan.note)}</p><div class="sync-status" id="dateStatus">Your plans will sync when you save.</div><div class="preview-footer">BUCCHA <span>♡</span> BUBBA</div></aside></div></main>`);
  $('#dateShare').onclick=()=>{const url=location.href;navigator.clipboard?.writeText(url).then(()=>showToast('Invitation link copied ♡')).catch(()=>prompt('Copy your invitation link:',url));};
- $('#backHub').onclick=()=>hub();$('#dateKind').value=datePlan.kind;$('#saveDate').onclick=saveDatePlan;window.onkeydown=null;refreshDatePlanUI();renderPlayers();
+ $('#backHub').onclick=()=>hub();$('#dateKind').value=datePlan.kind;$('#customEvent').value=datePlan.customEvent||'';$('#saveDate').onclick=saveDatePlan;window.onkeydown=null;refreshDatePlanUI();renderPlayers();
 }
 function refreshDatePlanUI(){
  const di=$('#dateTime'),ki=$('#dateKind'),ni=$('#dateNote');if(di&&document.activeElement!==di)di.value=datePlan.dateTime||'';if(ki)ki.value=datePlan.kind||'Surprise date';if(ni&&document.activeElement!==ni)ni.value=datePlan.note||'';
  const summary=$('#dateSummary');if(summary)summary.textContent=datePlan.dateTime?new Date(datePlan.dateTime).toLocaleString([], {dateStyle:'full',timeStyle:'short'}):'Choose a date and time…';
- const k=$('#dateKindSummary');if(k)k.textContent=datePlan.kind||'Surprise date';const n=$('#dateNoteSummary');if(n)n.textContent=datePlan.note||'A little note is waiting to be written.';const st=$('#dateStatus');if(st)st.textContent=datePlan.updatedBy?'Last saved by '+datePlan.updatedBy+' · shared live ♡':'Your plans will sync when you save.';$('#online').textContent=partner?'♡ '+partner.name+' is here with you':'♡ Waiting for your person…';
+ const k=$('#dateKindSummary');if(k)k.textContent=datePlan.kind==='Custom event'?(datePlan.customEvent||'Custom event'):datePlan.kind||'Surprise date';const n=$('#dateNoteSummary');if(n)n.textContent=datePlan.note||'A little note is waiting to be written.';const st=$('#dateStatus');if(st)st.textContent=datePlan.updatedBy?'Last saved by '+datePlan.updatedBy+' · shared live ♡':'Your plans will sync when you save.';$('#online').textContent=partner?'♡ '+partner.name+' is here with you':'♡ Waiting for your person…';
 }
 async function saveDatePlan(){
  const dateTime=$('#dateTime').value;if(!dateTime){showToast('Choose a date and time first ♡');$('#dateTime').focus();return;}
- datePlan={dateTime,kind:$('#dateKind').value,note:$('#dateNote').value.trim(),updatedBy:name,updatedAt:Date.now()};refreshDatePlanUI();
+ datePlan={dateTime,kind:$('#dateKind').value,customEvent:$('#customEvent').value.trim(),note:$('#dateNote').value.trim(),updatedBy:name,updatedAt:Date.now()};refreshDatePlanUI();
  if(channel){await channel.send({type:'broadcast',event:'date-plan',payload:datePlan});await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:name==='Bubba'?'girl':'boy',facing,walking:false,datePlan});}
  showToast('Your date plan is saved and shared ♡');
 }
@@ -121,7 +123,26 @@ function renderPlayers(){
  a.innerHTML=all.map(p=>`<div class="avatar ${p.id===playerId?'mine':''} ${p.walking?'walking':''} ${p.facing===-1?'face-left':''}" style="left:${p.x}%;top:${p.y}%">${characterMarkup(p.name,p.appearance)}<b>${esc(p.name)}</b><i class="heart">♡</i></div>`).join('');
  $('#online').textContent=partner?`♡ ${esc(partner.name)} is here with you`:'♡ Waiting for your person…';
 }
-function visit(place){currentPlace=place;$('#place').textContent='📍 '+place;channel.send({type:'broadcast',event:'activity',payload:{text:`${name} came to ${place} ♡`}});showToast(`Welcome to ${place} ♡`);const prompts={'Sky of Us':'At the top of the wheel, what would you whisper to me?','The Warm Cup':'Choose our drinks: hot chocolate or vanilla latte?','Photo Corner':'Take a screenshot together and save this memory.','Love Letter Lodge':'Write one thing you wish you could tell me face to face.','Wishing Pier':'Close your eyes. Make one wish for us.'};$('#prompt').textContent=prompts[place]||'Stay close, even when the world is far away.';}
+function visit(place){currentPlace=place;$('#place').textContent='📍 '+place;channel?.send({type:'broadcast',event:'activity',payload:{text:name+' came to '+place+' ♡'}});const prompts={'Sky of Us':'At the top of the wheel, what would you whisper to me?','The Warm Cup':'Choose our drinks and enjoy a little café date.','Photo Corner':'Pick a pose and make a tiny keepsake together.','Love Letter Lodge':'Write one thing you wish you could tell me face to face.','Wishing Pier':'Close your eyes. Make one wish for us.'};$('#prompt').textContent=prompts[place]||'Stay close, even when the world is far away.';openActivity(place);}
+function openActivity(place){
+ const configs={
+ 'Sky of Us':{icon:'🎡',title:'A ride above the stars',intro:'The city lights are glowing below. What kind of view should we share?',choices:['Snowfall sparkle','Golden sunset','Midnight city lights'],label:'A little whisper for the ride…',action:'Share our ride ♡'},
+ 'The Warm Cup':{icon:'☕',title:'The Warm Cup café',intro:'Two warm drinks, one cosy table. What are we ordering?',choices:['Hot chocolate','Vanilla latte','Strawberry milk','Caramel coffee'],label:'Add a sweet café note…',action:'Place our order ♡'},
+ 'Photo Corner':{icon:'📸',title:'Our little photo booth',intro:'Choose a frame and pose. This creates a shared keepsake card in the game.',choices:['♡ Pink hearts','❄ Snowy sparkle','✨ Golden memories'],label:'Our pose / caption…',action:'Make our keepsake ♡'},
+ 'Love Letter Lodge':{icon:'💌',title:'A letter just for you',intro:'Write a little message to your favourite person.',choices:[],label:'Dear you…',action:'Send our letter ♡'},
+ 'Wishing Pier':{icon:'✨',title:'Make a wish together',intro:'A quiet moment by the water. What do you wish for us?',choices:['More adventures','A long hug soon','A lifetime of little dates'],label:'Your wish…',action:'Share our wish ♡'}
+ };
+ const d=configs[place]||configs['Wishing Pier'];
+ const choices=d.choices.map((v,i)=>'<button type="button" class="activity-choice '+(i===0?'selected':'')+'" data-choice="'+esc(v)+'">'+esc(v)+'</button>').join('');
+ const html='<div class="activity-backdrop" id="activityBackdrop"><section class="activity-modal card" role="dialog" aria-modal="true"><button class="activity-close" id="closeActivity" aria-label="Close">×</button><div class="activity-icon">'+d.icon+'</div><div class="hub-kicker">A LITTLE DATE MOMENT</div><h2>'+d.title+'</h2><p>'+d.intro+'</p><div class="activity-choices">'+choices+'</div><label for="activityNote">'+d.label+'</label><textarea id="activityNote" maxlength="180" rows="3" placeholder="Write something sweet…"></textarea><button id="completeActivity" class="save-date">'+d.action+'</button><div id="activityResult" class="activity-result" aria-live="polite"></div></section></div>';
+ app.insertAdjacentHTML('beforeend',html);
+ let selected=d.choices[0]||'';
+ document.querySelectorAll('.activity-choice').forEach(b=>b.onclick=()=>{selected=b.dataset.choice;document.querySelectorAll('.activity-choice').forEach(x=>x.classList.toggle('selected',x===b));});
+ $('#closeActivity').onclick=closeActivity;
+ $('#activityBackdrop').onclick=e=>{if(e.target.id==='activityBackdrop')closeActivity();};
+ $('#completeActivity').onclick=()=>{const note=$('#activityNote').value.trim();const message=name+' at '+place+': '+selected+(note?' — '+note:'')+' ♡';channel?.send({type:'broadcast',event:'activity',payload:{text:message}});if(place==='Love Letter Lodge'&&note){const msg={name,text:note,id:playerId};addChat(msg,true);channel?.send({type:'broadcast',event:'chat',payload:msg});}$('#activityResult').textContent=place==='Photo Corner'?'♡ Keepsake made! Your frame and caption are ready to share.':'♡ Shared with your person!';showToast('A little moment shared ♡');};
+}
+function closeActivity(){const modal=$('#activityBackdrop');if(modal)modal.remove();}
 function moment(){const moments=['If I could pause time, I would pause it right here with you. ♡','Tell me one tiny thing that made you smile today.','Imagine I just reached for your hand. Hold it for ten seconds.','Pick our next real-life date: sunrise, rainy café or stargazing?','Send me a voice note saying what you would whisper at midnight.','Three words for us, right now?'];const p=moments[Math.floor(Math.random()*moments.length)];$('#prompt').textContent=p;channel.send({type:'broadcast',event:'activity',payload:{text:`${name} opened a little date moment ♡`}});}
 function sendChat(){const input=$('#chatText'),text=input.value.trim();if(!text)return;const msg={name,text,id:playerId};addChat(msg,true);channel.send({type:'broadcast',event:'chat',payload:msg});input.value='';}
 function addChat(m,own){const box=$('#messages');if(!box)return;box.insertAdjacentHTML('beforeend',`<div class="bubble ${own?'own':''}"><b>${esc(m.name)}</b><span>${esc(m.text)}</span></div>`);box.scrollTop=box.scrollHeight;}
