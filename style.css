@@ -20,3 +20,17 @@
 .avatar.walking .arm-left{animation:arm-a .22s infinite alternate}.avatar.walking .arm-right{animation:arm-b .22s infinite alternate}
 @keyframes body-bob{to{translate:0 -3px}}@keyframes leg-a{to{transform:rotate(24deg)}}@keyframes leg-b{to{transform:rotate(-24deg)}}@keyframes arm-a{to{transform:rotate(-25deg)}}@keyframes arm-b{to{transform:rotate(25deg)}}
 @media(max-width:650px){.character{scale:.9}}
+
+/* Buccha Verse central mode hub */
+.hub{max-width:1050px;min-height:100vh;margin:auto;padding:24px 22px 30px;background:radial-gradient(ellipse at 50% 35%,#43305f 0,#211b3b 48%,#141329 100%)}
+.hub-hero{text-align:center;padding:48px 10px 36px}.hub-kicker{font-size:10px;letter-spacing:4px;color:#f2b9d9}
+.hub-hero h1{font:600 clamp(38px,7vw,66px) 'Playfair Display';margin:12px 0;color:#fff0f7;letter-spacing:-2px}
+.hub-hero h1 em{color:#f4a9d1;font-weight:500}.hub-hero p{color:#d7c6e5;font-size:14px}.hub-hearts{color:#f6b9d9;letter-spacing:8px;margin-top:22px}
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mode-card{position:relative;min-height:300px;border:1px solid #ffffff25;border-radius:22px;padding:24px 20px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:12px;color:#fff;background:linear-gradient(150deg,#ffffff19,#ffffff08);box-shadow:0 18px 50px #09071d66;overflow:hidden}
+.mode-card:after{content:'';position:absolute;width:190px;height:190px;border-radius:50%;right:-75px;top:-85px;background:#ffffff0b}
+.mode-card:hover{transform:translateY(-4px);border-color:#f4b9d9}
+.date-mode{background:linear-gradient(145deg,#754d7a99,#31264e)}.adventure-mode{background:linear-gradient(145deg,#547b7b88,#26394f)}.uno-mode{background:linear-gradient(145deg,#8b4c7199,#39264e)}
+.mode-art{font-size:42px;min-height:66px;display:flex;align-items:center}.mode-tag{font-size:9px;letter-spacing:2px;color:#f4c7df}.mode-card strong{font:600 27px 'Playfair Display'}.mode-card small{font-size:12px;line-height:1.7;color:#e5d8ec;min-height:60px}.mode-card b{font-size:11px;color:#ffd7eb;margin-top:auto}.mode-card i{font-size:9px;font-style:normal;color:#e8d4f0;background:#ffffff16;border-radius:20px;padding:5px 9px}
+.hub footer{display:flex;justify-content:space-between;gap:12px;margin-top:38px;font-size:9px;letter-spacing:2px;color:#b8a5cb}
+@media(max-width:720px){.mode-grid{grid-template-columns:1fr}.mode-card{min-height:225px}.hub{padding:16px 13px}.hub-hero{padding:35px 5px 26px}.hub footer{font-size:8px;letter-spacing:1px}}
