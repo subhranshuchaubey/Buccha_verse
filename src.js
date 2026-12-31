@@ -153,21 +153,54 @@ function openActivity(place){
 
 function startOurDate(){if(!partner){showToast('Wait for both Buccha and Bubba to join the room ♡');return;}if(!datePlan.dateTime){showToast('Save your date and time first ♡');return;}activeDate={...datePlan,startedAt:Date.now(),startedBy:name};channel?.send({type:'broadcast',event:'date-start',payload:activeDate});startDateExperience(activeDate,true);}
 function startDateExperience(plan,announce){const kind=(plan.kind==='Custom event'?plan.customEvent:plan.kind)||'Surprise date';let place='Sky of Us';if(/coffee|café|cafe/i.test(kind))place='The Warm Cup';else if(/photo/i.test(kind))place='Photo Corner';else if(/letter/i.test(kind))place='Love Letter Lodge';else if(/wish|star|stargaz/i.test(kind))place='Wishing Pier';else if(/picnic|movie|virtual|surprise|adventure|just us/i.test(kind))place='Photo Corner';world();setTimeout(()=>{visit(place);if(announce)showToast('Your date has started together ♡');},100);}
-function drawPhotoPerson(ctx,cx,base,n,a,pose,left){
- const hair={dark:'#30213c',brown:'#74452f',blonde:'#e5bd65',plum:'#542c65',pink:'#e887b8',silver:'#c4c8d9',blue:'#477bb7'}[a.hairColor],coat={blue:'#547db9',rose:'#d86ca9',purple:'#8e75c7',mint:'#5eaa9a',red:'#b94c60',black:'#414052',yellow:'#d6a642'}[a.outfitColor],skin='#f5c9ae';
- ctx.save();ctx.translate(cx,base);ctx.fillStyle='#34344f';ctx.beginPath();ctx.roundRect(-25,-72,19,67,8);ctx.roundRect(6,-72,19,67,8);ctx.fill();ctx.fillStyle='#fff0f7';ctx.beginPath();ctx.ellipse(-16,-5,14,6,0,0,7);ctx.ellipse(16,-5,14,6,0,0,7);ctx.fill();
- ctx.fillStyle=coat;ctx.beginPath();ctx.roundRect(-38,-164,76,96,23);ctx.fill();if(n==='Bubba'){ctx.beginPath();ctx.moveTo(-39,-93);ctx.lineTo(39,-93);ctx.lineTo(53,-53);ctx.lineTo(-53,-53);ctx.closePath();ctx.fill();}
- ctx.strokeStyle=skin;ctx.lineWidth=16;ctx.lineCap='round';ctx.beginPath();
- if(pose==='Hug together'){ctx.moveTo(-32,-145);ctx.quadraticCurveTo(left?48:-48,-145,left?55:-55,-105);}else if(pose==='Peace signs'){ctx.moveTo(-32,-145);ctx.lineTo(-50,-194);}else if(pose==='Cheek to cheek'){ctx.moveTo(-32,-145);ctx.lineTo(-43,-115);}else{ctx.moveTo(-32,-145);ctx.quadraticCurveTo(-52,-180,-15,-190);}ctx.stroke();
- ctx.beginPath();if(pose==='Hug together'){ctx.moveTo(32,-145);ctx.quadraticCurveTo(left?-48:48,-145,left?-55:55,-105);}else if(pose==='Peace signs'){ctx.moveTo(32,-145);ctx.lineTo(50,-194);}else if(pose==='Cheek to cheek'){ctx.moveTo(32,-145);ctx.lineTo(43,-115);}else{ctx.moveTo(32,-145);ctx.quadraticCurveTo(52,-180,15,-190);}ctx.stroke();
- ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,-194,38,43,0,0,7);ctx.fill();ctx.fillStyle=hair;ctx.beginPath();ctx.ellipse(0,-219,n==='Bubba'?44:39,30,0,Math.PI,Math.PI*2);ctx.fill();
- if(n==='Bubba'){ctx.beginPath();ctx.moveTo(-38,-222);ctx.quadraticCurveTo(-57,-174,-38,-143);ctx.lineTo(-20,-180);ctx.lineTo(-7,-148);ctx.lineTo(9,-181);ctx.lineTo(28,-145);ctx.quadraticCurveTo(57,-190,38,-225);ctx.fill();}
- else{ctx.beginPath();ctx.moveTo(-36,-222);ctx.lineTo(-29,-244);ctx.lineTo(-12,-226);ctx.lineTo(0,-248);ctx.lineTo(14,-226);ctx.lineTo(34,-241);ctx.lineTo(38,-211);ctx.fill();}
- ctx.fillStyle='#39263b';ctx.beginPath();ctx.ellipse(-13,-194,4,6,0,0,7);ctx.ellipse(13,-194,4,6,0,0,7);ctx.fill();ctx.strokeStyle='#a75f69';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-181,7,.15,Math.PI-.15);ctx.stroke();
- if(a.accessory==='bow'||n==='Bubba'){ctx.fillStyle='#ffb5dc';ctx.beginPath();ctx.moveTo(25,-234);ctx.lineTo(8,-246);ctx.lineTo(10,-226);ctx.lineTo(30,-246);ctx.closePath();ctx.fill();}
- ctx.fillStyle=n==='Bubba'?'#ffb5dc':'#f5a8cf';ctx.beginPath();ctx.roundRect(-35,-160,70,12,6);ctx.fill();ctx.restore();
+function drawPhotoPerson(ctx,cx,base,n,a,pose,isLeft){
+ const hair={dark:'#30213c',brown:'#74452f',blonde:'#e5bd65',plum:'#542c65',pink:'#e887b8',silver:'#c4c8d9',blue:'#477bb7'}[a.hairColor]||'#30213c';
+ const coat={blue:'#547db9',rose:'#d86ca9',purple:'#8e75c7',mint:'#5eaa9a',red:'#b94c60',black:'#414052',yellow:'#d6a642'}[a.outfitColor]||'#547db9';
+ const skin='#f5c9ae';
+ ctx.save();ctx.translate(cx,base);
+ // Feet and legs
+ ctx.fillStyle='#34344f';ctx.beginPath();ctx.roundRect(-22,-75,17,70,8);ctx.roundRect(5,-75,17,70,8);ctx.fill();
+ ctx.fillStyle='#fff0f7';ctx.beginPath();ctx.ellipse(-14,-5,15,7,0,0,Math.PI*2);ctx.ellipse(14,-5,15,7,0,0,Math.PI*2);ctx.fill();
+ // Outfit
+ ctx.fillStyle=coat;ctx.beginPath();ctx.roundRect(-35,-166,70,100,22);ctx.fill();
+ if(n==='Bubba'){ctx.beginPath();ctx.moveTo(-36,-105);ctx.lineTo(36,-105);ctx.lineTo(49,-57);ctx.lineTo(-49,-57);ctx.closePath();ctx.fill();}
+ // Arms are deliberately different for each pose. Inner arms meet between the two characters.
+ ctx.strokeStyle=skin;ctx.lineWidth=17;ctx.lineCap='round';ctx.lineJoin='round';
+ const inner=isLeft?1:-1;
+ function arm(points){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i+=2){if(points[i+1])ctx.quadraticCurveTo(points[i][0],points[i][1],points[i+1][0],points[i+1][1]);else ctx.lineTo(points[i][0],points[i][1]);}ctx.stroke();}
+ // Outer arm
+ if(pose==='Peace signs'){arm([[-29,-148],[-55,-176],[-58,-210]]);}
+ else if(pose==='Hug together'){arm([[-29,-147],[-48,-125],[-54,-98]]);}
+ else {arm([[-29,-147],[-49,-130],[-52,-111]]);}
+ // Inner arm for each named pose
+ if(pose==='Heart hands'){
+   arm([[29,-148],[inner*48,-190],[inner*55,-226]]);
+   ctx.fillStyle=skin;ctx.beginPath();ctx.arc(inner*55,-226,11,0,Math.PI*2);ctx.fill();
+ }else if(pose==='Hug together'){
+   arm([[29,-147],[inner*64,-132],[inner*88,-105]]);
+   ctx.fillStyle=skin;ctx.beginPath();ctx.arc(inner*88,-105,10,0,Math.PI*2);ctx.fill();
+ }else if(pose==='Cheek to cheek'){
+   arm([[29,-148],[inner*48,-164],[inner*61,-178]]);
+   ctx.fillStyle=skin;ctx.beginPath();ctx.arc(inner*61,-178,9,0,Math.PI*2);ctx.fill();
+ }else if(pose==='Forehead touch'){
+   arm([[29,-148],[inner*49,-174],[inner*58,-196]]);
+   ctx.fillStyle=skin;ctx.beginPath();ctx.arc(inner*58,-196,9,0,Math.PI*2);ctx.fill();
+ }else if(pose==='Peace signs'){
+   arm([[29,-148],[inner*43,-185],[inner*46,-211]]);
+   ctx.fillStyle=skin;ctx.beginPath();ctx.arc(inner*46,-211,10,0,Math.PI*2);ctx.fill();
+ }
+ // Face, hair and expression
+ ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,-207,37,43,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=hair;ctx.beginPath();ctx.ellipse(0,-232,n==='Bubba'?43:38,30,0,Math.PI,Math.PI*2);ctx.fill();
+ if(n==='Bubba'){ctx.beginPath();ctx.moveTo(-38,-235);ctx.quadraticCurveTo(-55,-183,-37,-150);ctx.lineTo(-20,-187);ctx.lineTo(-7,-154);ctx.lineTo(9,-187);ctx.lineTo(28,-151);ctx.quadraticCurveTo(55,-201,38,-238);ctx.fill();}
+ else{ctx.beginPath();ctx.moveTo(-36,-235);ctx.lineTo(-28,-257);ctx.lineTo(-12,-239);ctx.lineTo(0,-261);ctx.lineTo(14,-239);ctx.lineTo(34,-254);ctx.lineTo(38,-224);ctx.fill();}
+ ctx.fillStyle='#39263b';ctx.beginPath();ctx.ellipse(-13,-207,4,6,0,0,Math.PI*2);ctx.ellipse(13,-207,4,6,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#a75f69';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-194,7,.15,Math.PI-.15);ctx.stroke();
+ if(a.accessory==='bow'||n==='Bubba'){ctx.fillStyle='#ffb5dc';ctx.beginPath();ctx.moveTo(25,-247);ctx.lineTo(8,-259);ctx.lineTo(10,-239);ctx.lineTo(30,-259);ctx.closePath();ctx.fill();}
+ ctx.fillStyle=n==='Bubba'?'#ffb5dc':'#f5a8cf';ctx.beginPath();ctx.roundRect(-32,-164,64,12,6);ctx.fill();
+ ctx.restore();
 }
-function createCouplePhoto(pose,caption){const cv=document.createElement('canvas');cv.width=1000;cv.height=650;const g=cv.getContext('2d'),bg=g.createLinearGradient(0,0,1000,650);bg.addColorStop(0,'#382d63');bg.addColorStop(.55,'#a66f9a');bg.addColorStop(1,'#f3b6cf');g.fillStyle=bg;g.fillRect(0,0,1000,650);g.fillStyle='#fff1fa';for(let i=0;i<85;i++){g.globalAlpha=.35+(i%4)*.12;g.beginPath();g.arc((i*137)%1000,(i*83)%470,(i%3)+1,0,7);g.fill();}g.globalAlpha=1;g.textAlign='center';g.fillStyle='#ffe4f2';g.font='42px serif';g.fillText('♡     ✦     ♡     ✦     ♡',500,78);g.fillStyle='#fff7fb';g.font='bold 35px Georgia';g.fillText('BUCCHA  ♡  BUBBA',500,132);const partnerStyle=players[partner?.id]?.appearance;const bucchaStyle=name==='Buccha'?appearance:(partnerStyle||defaultAppearance('Buccha'));const bubbaStyle=name==='Bubba'?appearance:(partnerStyle||defaultAppearance('Bubba'));drawPhotoPerson(g,365,555,'Buccha',bucchaStyle||defaultAppearance('Buccha'),pose,true);drawPhotoPerson(g,635,555,'Bubba',bubbaStyle||defaultAppearance('Bubba'),pose,false);g.fillStyle='#fff4fa';g.font='bold 24px Georgia';g.fillText(pose.toUpperCase(),500,590);if(caption){g.font='italic 22px Georgia';g.fillText(caption.slice(0,70),500,625);}return cv.toDataURL('image/jpeg',.84);}
+function createCouplePhoto(pose,caption){const cv=document.createElement('canvas');cv.width=1000;cv.height=650;const g=cv.getContext('2d'),bg=g.createLinearGradient(0,0,1000,650);bg.addColorStop(0,'#382d63');bg.addColorStop(.55,'#a66f9a');bg.addColorStop(1,'#f3b6cf');g.fillStyle=bg;g.fillRect(0,0,1000,650);g.fillStyle='#fff1fa';for(let i=0;i<85;i++){g.globalAlpha=.35+(i%4)*.12;g.beginPath();g.arc((i*137)%1000,(i*83)%470,(i%3)+1,0,7);g.fill();}g.globalAlpha=1;g.textAlign='center';g.fillStyle='#ffe4f2';g.font='42px serif';g.fillText('♡     ✦     ♡     ✦     ♡',500,78);g.fillStyle='#fff7fb';g.font='bold 35px Georgia';g.fillText('BUCCHA  ♡  BUBBA',500,132);const partnerStyle=players[partner?.id]?.appearance;const bucchaStyle=name==='Buccha'?appearance:(partnerStyle||defaultAppearance('Buccha'));const bubbaStyle=name==='Bubba'?appearance:(partnerStyle||defaultAppearance('Bubba'));drawPhotoPerson(g,435,555,'Buccha',bucchaStyle||defaultAppearance('Buccha'),pose,true);drawPhotoPerson(g,565,555,'Bubba',bubbaStyle||defaultAppearance('Bubba'),pose,false);g.fillStyle='#fff4fa';g.font='bold 24px Georgia';g.fillText(pose.toUpperCase(),500,590);if(caption){g.font='italic 22px Georgia';g.fillText(caption.slice(0,70),500,625);}return cv.toDataURL('image/jpeg',.84);}
 function photoBooth(){selectedPhotoPose='Heart hands';capturedPhoto='';const poses=['Heart hands','Cheek to cheek','Hug together','Forehead touch','Peace signs'];const choices=poses.map((p,i)=>'<button type="button" class="activity-choice '+(i===0?'selected':'')+'" data-pose="'+esc(p)+'">'+esc(p)+'</button>').join('');const html='<div class="activity-backdrop" id="activityBackdrop"><section class="activity-modal photo-modal card" role="dialog" aria-modal="true"><button class="activity-close" id="closeActivity" aria-label="Close">×</button><div class="activity-icon">📸</div><div class="hub-kicker">OUR LITTLE PHOTO BOOTH</div><h2>One, two… love! ♡</h2><p>Choose a pose. Both customised characters appear in your keepsake picture.</p><div class="activity-choices">'+choices+'</div><label for="photoCaption">A caption for this memory</label><input id="photoCaption" maxlength="70" placeholder="Our favourite kind of forever…"><div class="photo-preview" id="photoPreview">Your couple photo will appear here ♡</div><button id="capturePhoto" class="save-date">Click our photo 📸</button><button id="savePhoto" class="save-date" disabled>Save to our album ♡</button><div id="photoStatus" class="activity-result"></div></section></div>';app.insertAdjacentHTML('beforeend',html);document.querySelectorAll('[data-pose]').forEach(b=>b.onclick=()=>{selectedPhotoPose=b.dataset.pose;document.querySelectorAll('[data-pose]').forEach(x=>x.classList.toggle('selected',x===b));capturedPhoto='';$('#savePhoto').disabled=true;$('#photoPreview').textContent='Pose selected! Click our photo ♡';});$('#closeActivity').onclick=closeActivity;$('#activityBackdrop').onclick=e=>{if(e.target.id==='activityBackdrop')closeActivity();};$('#capturePhoto').onclick=()=>{capturedPhoto=createCouplePhoto(selectedPhotoPose,$('#photoCaption').value.trim());$('#photoPreview').innerHTML='<img alt="Buccha and Bubba couple photo" src="'+capturedPhoto+'">';$('#savePhoto').disabled=false;$('#photoStatus').textContent='A little memory captured! Save it to keep it ♡';};$('#savePhoto').onclick=saveCouplePhoto;}
 async function saveCouplePhoto(){if(!capturedPhoto)return;const btn=$('#savePhoto');btn.disabled=true;btn.textContent='Saving…';try{const {error}=await supabase.from('couple_photos').insert({room_code:room,created_by:name,pose:selectedPhotoPose,caption:$('#photoCaption').value.trim(),image_data:capturedPhoto});if(error)throw error;await channel?.send({type:'broadcast',event:'photo-saved',payload:{room}});$('#photoStatus').textContent='Saved to Our Album! You can open it any time ♡';btn.textContent='Saved in our album ♡';showToast('Memory safely saved ♡');}catch(e){btn.disabled=false;btn.textContent='Save to our album ♡';$('#photoStatus').textContent='Album setup is not ready. Run supabase-setup.sql in Supabase SQL Editor, then retry.';console.error(e);}}
 async function albumScreen(){shell('<main class="date-planner album-screen"><header><div><div class="brand">♡ OUR PHOTO ALBUM</div><small>THE LITTLE MEMORIES WE KEEP · ROOM '+esc(room)+'</small></div><button class="share" id="albumBack">← Back</button></header><section class="date-intro"><div class="hub-kicker">EVERY PICTURE, A LITTLE FOREVER</div><h1>Our <em>memories.</em></h1><p>Photos captured together in your Buccha Verse room.</p></section><div id="albumGrid" class="album-grid"><p class="album-empty">Opening your album… ♡</p></div></main>');$('#albumBack').onclick=()=>hub();await loadAlbum();}
