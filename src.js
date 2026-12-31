@@ -45,7 +45,7 @@ async function start(create){
  channel.on('broadcast',{event:'photo-saved'},()=>{if($('#albumGrid'))loadAlbum();});
  channel.on('broadcast',{event:'adventure-state'},({payload})=>{if(payload){adventureState=payload;if($('#adventureRoot'))renderAdventureState();}});
  channel.on('broadcast',{event:'adventure-request'},()=>{if(adventureState)channel?.send({type:'broadcast',event:'adventure-state',payload:adventureState});});
- channel.on('broadcast',{event:'uno-state'},({payload})=>{if(payload){unoState=payload;if($('#unoRoot'))renderUnoState();}});
+ channel.on('broadcast',{event:'uno-state'},({payload})=>{if(payload){const changed=unoState?.turn!==payload.turn||unoState?.discard?.length!==payload.discard?.length;unoState=payload;if(changed)playSfx('turn');if($('#unoRoot'))renderUnoState();}});
  channel.on('broadcast',{event:'uno-request'},()=>{if(name==='Buccha'&&unoState)sendUnoState();});
  channel.on('broadcast',{event:'appearance'},({payload})=>{if(payload?.id && payload.id!==playerId){players[payload.id]={...(players[payload.id]||{}),id:payload.id,name:payload.name,appearance:cleanAppearance(payload.appearance,payload.name)};renderPlayers();showToast(payload.name+' changed their look ♡');}});
  await channel.subscribe(async status=>{if(status==='SUBSCRIBED'){await channel.track({id:playerId,name,x,y,place:currentPlace,avatar:create?'boy':'girl',facing,walking:false,appearance});hub();}});
@@ -244,44 +244,81 @@ function renderAdventureState(){
 }
 function makeUnoDeck(){
  const colors=['red','yellow','green','blue'],deck=[];
- for(const color of colors){deck.push({color,value:'0'});for(let n=1;n<=9;n++)for(let k=0;k<2;k++)deck.push({color,value:String(n)});for(const value of ['skip','reverse','draw2'])for(let k=0;k<2;k++)deck.push({color,value});}
+ for(const color of colors){
+  deck.push({color,value:'0'});
+  for(let n=1;n<=9;n++)for(let k=0;k<2;k++)deck.push({color,value:String(n)});
+  for(const value of ['skip','reverse','draw2'])for(let k=0;k<2;k++)deck.push({color,value});
+ }
  for(let k=0;k<4;k++){deck.push({color:'wild',value:'wild'},{color:'wild',value:'wild4'});}
  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
  return deck;
 }
+let unoRules={stacking:true,sevenZero:false,drawUntil:false};
+let soundEnabled=localStorage.getItem('bvSound')!=='off';
+let audioContext;
+function playSfx(kind='card'){
+ if(!soundEnabled)return;
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+  audioContext=audioContext||new Ctx();if(audioContext.state==='suspended')audioContext.resume();
+  const now=audioContext.currentTime,notes=kind==='win'?[660,880,1100]:kind==='draw'?[240,190]:kind==='penalty'?[130,100]:kind==='uno'?[520,780]:[kind==='turn'?440:kind==='error'?170:330];
+  notes.forEach((hz,i)=>{const o=audioContext.createOscillator(),g=audioContext.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,now+i*.09);g.gain.exponentialRampToValueAtTime(.11,now+i*.09+.02);g.gain.exponentialRampToValueAtTime(.0001,now+i*.09+.16);o.connect(g);g.connect(audioContext.destination);o.start(now+i*.09);o.stop(now+i*.09+.18);});
+ }catch(e){console.warn('Sound unavailable',e);}
+}
 function newUnoGame(){
  const deck=makeUnoDeck(),hands={Buccha:deck.splice(0,7),Bubba:deck.splice(0,7)};
  let first=deck.shift();while(first.color==='wild'){deck.push(first);first=deck.shift();}
- unoState={hands,deck,discard:[first],turn:'Buccha',chosenColor:first.color,direction:1,message:'Buccha goes first. Match the colour or number!',winner:'',unoCalled:{Buccha:false,Bubba:false}};
- sendUnoState();
+ const rules={stacking:$('#ruleStack')?$('#ruleStack').checked:unoRules.stacking,sevenZero:$('#ruleSevenZero')?$('#ruleSevenZero').checked:unoRules.sevenZero,drawUntil:$('#ruleDrawUntil')?$('#ruleDrawUntil').checked:unoRules.drawUntil};
+ unoRules=rules;
+ unoState={hands,deck,discard:[first],turn:'Buccha',chosenColor:first.color,direction:1,message:'Buccha goes first. Match the colour or number!',winner:'',unoCalled:{Buccha:false,Bubba:false},rules,pendingDraw:0};
+ sendUnoState();playSfx('turn');
 }
 function sendUnoState(){channel?.send({type:'broadcast',event:'uno-state',payload:unoState});renderUnoState();}
 function unoScreen(){
- shell(`<main class="date-planner uno-screen" id="unoRoot"><header><div><div class="brand">🃏 OUR UNO TABLE</div><small>JUST TWO PLAYERS · ROOM ${esc(room)}</small></div><div class="online" id="online"></div><button class="share" id="unoBack">← Hub</button></header><section class="date-intro"><div class="hub-kicker">A LITTLE FRIENDLY RIVALRY</div><h1>One more <em>round?</em></h1><p>Take turns, match the card and remember to call UNO.</p></section><section class="uno-board card" id="unoBoard"></section></main>`);
+ shell(`<main class="date-planner uno-screen" id="unoRoot"><header><div><div class="brand">🃏 OUR UNO TABLE</div><small>JUST TWO PLAYERS · ROOM ${esc(room)}</small></div><div class="online" id="online"></div><button class="share" id="soundToggle">${soundEnabled?'🔊 Sound on':'🔇 Sound off'}</button><button class="share" id="unoBack">← Hub</button></header><section class="date-intro"><div class="hub-kicker">A LITTLE FRIENDLY RIVALRY</div><h1>One more <em>round?</em></h1><p>Choose house rules, then challenge your favourite person.</p></section><section class="uno-rules card"><h3>⚙️ Game rules</h3><div class="rule-grid"><label><input type="checkbox" id="ruleStack" checked> Stack +2 / +4 cards</label><label><input type="checkbox" id="ruleSevenZero"> 7–0 hand swap</label><label><input type="checkbox" id="ruleDrawUntil"> Draw until you can play</label></div><p class="uno-note">Both players use the rules selected when a new round starts.</p><button id="unoStart">Start a new game ♡</button></section><section class="uno-board card" id="unoBoard"></section></main>`);
  $('#unoBack').onclick=hub;
+ $('#soundToggle').onclick=()=>{soundEnabled=!soundEnabled;localStorage.setItem('bvSound',soundEnabled?'on':'off');$('#soundToggle').textContent=soundEnabled?'🔊 Sound on':'🔇 Sound off';if(soundEnabled)playSfx('turn');};
+ $('#unoStart').onclick=newUnoGame;
  channel?.send({type:'broadcast',event:'uno-request',payload:{from:name}});
- if(!unoState&&name==='Buccha')newUnoGame();else renderUnoState();renderPlayers();
+ if(unoState){unoRules=unoState.rules||unoRules;renderUnoState();}else if(name==='Buccha')newUnoGame();else renderUnoState();
+ renderPlayers();
 }
 function renderUnoState(){
  const board=$('#unoBoard');if(!board)return;
  if(!unoState){board.innerHTML='<p>Waiting for Buccha to start a game…</p>';return;}
+ unoRules=unoState.rules||unoRules;
  const hand=unoState.hands[name]||[],top=unoState.discard[unoState.discard.length-1],myTurn=unoState.turn===name&&!unoState.winner;
- board.innerHTML=`<div class="uno-status"><b>${esc(unoState.turn)}'s turn</b><span>${esc(unoState.message)}</span></div><div class="uno-table"><div class="uno-card-back">${unoState.deck.length} cards left</div><div class="uno-playing-card ${top.color}"><strong>${unoLabel(top.value)}</strong><small>UNO</small></div></div><div class="uno-meta"><span>Buccha: ${unoState.hands.Buccha.length} cards</span><span>Bubba: ${unoState.hands.Bubba.length} cards</span></div><div class="uno-controls"><button id="unoDraw" ${myTurn?'':'disabled'}>＋ Draw a card</button><button id="unoCall" ${hand.length===1?'':'disabled'}>Say UNO!</button>${unoState.winner?'<button id="unoRestart">Play again</button>':''}</div><h3>Your hand · ${name}</h3><div class="uno-hand">${hand.map((c,i)=>`<button class="uno-playing-card ${c.color}" data-card="${i}" ${myTurn?'':'disabled'}><strong>${unoLabel(c.value)}</strong><small>UNO</small></button>`).join('')}</div><p class="uno-note">A card must match the top card's colour or symbol. Wild cards can be played anytime.</p>`;
- $('#unoDraw')?.addEventListener('click',()=>{if(!myTurn)return;const card=unoState.deck.pop();if(card)hand.push(card);else unoState.message='The draw pile is empty.';advanceUno();});
- $('#unoCall')?.addEventListener('click',()=>{if(hand.length===1){unoState.unoCalled[name]=true;unoState.message=name+' called UNO!';sendUnoState();}});
+ board.innerHTML=`<div class="uno-status"><b>${esc(unoState.turn)}'s turn</b><span>${esc(unoState.message)}</span></div><div class="uno-table"><div class="uno-card-back">${unoState.deck.length} cards left</div><div class="uno-playing-card ${top.color}"><strong>${unoLabel(top.value)}</strong><small>UNO</small></div></div><div class="uno-meta"><span>Buccha: ${unoState.hands.Buccha.length} cards</span><span>Bubba: ${unoState.hands.Bubba.length} cards</span><span>Active colour: ${esc(unoState.chosenColor)}</span>${unoState.pendingDraw?'<span>Draw penalty: +'+unoState.pendingDraw+'</span>':''}</div><div class="uno-controls"><button id="unoDraw" ${myTurn?'':'disabled'}>${unoState.pendingDraw?'Take +'+unoState.pendingDraw+' cards':'＋ Draw a card'}</button><button id="unoCall" ${hand.length===1?'':'disabled'}>Say UNO!</button>${unoState.winner?'<button id="unoRestart">Play again</button>':''}</div><h3>Your hand · ${name}</h3><div class="uno-hand">${hand.map((c,i)=>`<button class="uno-playing-card ${c.color}" data-card="${i}" title="${c.value}" ${myTurn?'':'disabled'}><strong>${unoLabel(c.value)}</strong><small>${c.color==='wild'?'WILD':c.color.toUpperCase()}</small></button>`).join('')}</div><p class="uno-note">+2 makes the next player draw two. +4 changes colour and makes them draw four. Wild cards let you choose the active colour.</p>`;
+ $('#unoDraw')?.addEventListener('click',()=>{
+  if(!myTurn)return;const other=name==='Buccha'?'Bubba':'Buccha';
+  if(unoState.pendingDraw){const n=unoState.pendingDraw;for(let i=0;i<n;i++){if(unoState.deck.length)hand.push(unoState.deck.pop());}unoState.pendingDraw=0;unoState.turn=other;unoState.message=name+' drew '+n+' penalty cards.';playSfx('penalty');}
+  else if(unoRules.drawUntil){let card,guard=0;do{card=unoState.deck.pop();if(card)hand.push(card);guard++;}while(card&&!hand.some(c=>isUnoPlayable(c,unoState))&&guard<unoState.deck.length+1);unoState.message=name+' drew until a playable card.';playSfx('draw');}
+  else{const card=unoState.deck.pop();if(card)hand.push(card);unoState.message=name+' drew a card.';playSfx('draw');}
+  if(!unoState.pendingDraw)unoState.turn=other;sendUnoState();
+ });
+ $('#unoCall')?.addEventListener('click',()=>{if(hand.length===1){unoState.unoCalled[name]=true;unoState.message=name+' called UNO!';playSfx('uno');sendUnoState();}});
  board.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>playUnoCard(Number(b.dataset.card)));
  $('#unoRestart')?.addEventListener('click',newUnoGame);
 }
-function unoLabel(v){return ({skip:'⊘',reverse:'⇄',draw2:'+2',wild:'W',wild4:'+4'})[v]||v;}
-function advanceUno(){const other=name==='Buccha'?'Bubba':'Buccha';unoState.turn=other;sendUnoState();}
+function unoLabel(v){return ({skip:'⊘',reverse:'⇄',draw2:'+2',wild:'WILD',wild4:'+4'})[v]||v;}
+function isUnoPlayable(card,state){const top=state.discard[state.discard.length-1];return card.color==='wild'||card.color===state.chosenColor||card.value===top.value;}
 function playUnoCard(index){
  if(!unoState||unoState.turn!==name||unoState.winner)return;
  const hand=unoState.hands[name],card=hand[index],top=unoState.discard[unoState.discard.length-1];if(!card)return;
- if(card.color!=='wild'&&card.color!==unoState.chosenColor&&card.value!==top.value){showToast('Match the colour or number ♡');return;}
- hand.splice(index,1);unoState.discard.push(card);if(card.color==='wild')unoState.chosenColor=prompt('Choose a colour: red, yellow, green or blue','red')||'red';else unoState.chosenColor=card.color;
+ if(unoState.pendingDraw&&(!unoRules.stacking||!['draw2','wild4'].includes(card.value))){showToast('You must take the penalty cards or stack another + card.');playSfx('error');return;}
+ if(!unoState.pendingDraw&&!isUnoPlayable(card,unoState)){showToast('Match the colour or number ♡');playSfx('error');return;}
+ hand.splice(index,1);unoState.discard.push(card);
+ if(card.color==='wild'){unoState.chosenColor=prompt('Choose a colour: red, yellow, green or blue','red')||'red';}else unoState.chosenColor=card.color;
  const other=name==='Buccha'?'Bubba':'Buccha';
- if(hand.length===0){unoState.winner=name;unoState.message=name+' wins! 🎉';sendUnoState();return;}
- if(card.value==='draw2'||card.value==='wild4'){const count=card.value==='draw2'?2:4;unoState.hands[other].push(...unoState.deck.splice(-count));}
- if(card.value==='skip'||card.value==='draw2'||card.value==='wild4'){unoState.turn=name;}else unoState.turn=other;
- unoState.message=name+' played '+unoLabel(card.value)+'.';sendUnoState();
+ if(unoRules.sevenZero&&card.value==='7'){[unoState.hands.Buccha,unoState.hands.Bubba]=[unoState.hands.Bubba,unoState.hands.Buccha];unoState.message=name+' played 7 — hands swapped!';}
+ else if(unoRules.sevenZero&&card.value==='0'){[unoState.hands.Buccha,unoState.hands.Bubba]=[unoState.hands.Bubba,unoState.hands.Buccha];unoState.message=name+' played 0 — hands rotated!';}
+ if(hand.length===0){unoState.winner=name;unoState.message=name+' wins! 🎉';playSfx('win');sendUnoState();return;}
+ if(card.value==='draw2'||card.value==='wild4'){
+  const penalty=card.value==='draw2'?2:4;
+  if(unoRules.stacking){unoState.pendingDraw=(unoState.pendingDraw||0)+penalty;unoState.turn=other;unoState.message=name+' played '+unoLabel(card.value)+'. Stack or draw '+unoState.pendingDraw+'!';}
+  else{for(let i=0;i<penalty;i++)if(unoState.deck.length)unoState.hands[other].push(unoState.deck.pop());unoState.turn=name;unoState.message=name+' played '+unoLabel(card.value)+'.';}
+  playSfx('penalty');
+ }else if(card.value==='skip'||card.value==='reverse'){unoState.turn=name;unoState.message=name+' played '+unoLabel(card.value)+'.';playSfx('card');}
+ else{unoState.turn=other;unoState.message=name+' played '+unoLabel(card.value)+'.';playSfx('card');}
+ sendUnoState();
 }
